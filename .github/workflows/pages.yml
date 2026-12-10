@@ -1,0 +1,51 @@
+name: Build and deploy AI Data Slate site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Daily at 06:17 UTC — catches new episode folders even without a dispatch token.
+    - cron: '17 6 * * *'
+  repository_dispatch:
+    types: [episodes-updated]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out site source
+        uses: actions/checkout@v4
+      - name: Check out episodes content
+        uses: actions/checkout@v4
+        with:
+          repository: AI-Data-Slate/episodes
+          path: episodes
+          fetch-depth: 1
+      - uses: actions/configure-pages@v5
+      - name: Build site
+        run: |
+          python3 build.py --episodes-dir episodes --out _site
+          python3 test_build.py --episodes-dir episodes --site-dir _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
