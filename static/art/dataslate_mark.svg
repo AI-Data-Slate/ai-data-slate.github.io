@@ -1,0 +1,49 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1cf7a"/><stop offset=".45" stop-color="#c8963e"/>
+      <stop offset="1" stop-color="#6e4a1c"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#072211"/><stop offset="1" stop-color="#020a05"/>
+    </linearGradient>
+    <radialGradient id="optic" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff6d8"/><stop offset=".35" stop-color="#f5b544"/>
+      <stop offset="1" stop-color="#7a3d00" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <rect width="4" height="2" fill="#000" opacity=".28"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="scr"><rect x="150" y="226" width="212" height="178" rx="10"/></clipPath>
+  </defs>
+  <!-- outer arch slate -->
+  <path d="M256 22 C 330 70 404 120 412 196 L 412 470 Q 412 490 392 490 L 120 490 Q 100 490 100 470 L 100 196
+           C 108 120 182 70 256 22 Z" fill="url(#brass)" stroke="#2a1a08" stroke-width="6"/>
+  <path d="M256 48 C 318 90 380 132 386 200 L 386 456 Q 386 464 378 464 L 134 464 Q 126 464 126 456 L 126 200
+           C 132 132 194 90 256 48 Z" fill="#05080f" stroke="#2a1a08" stroke-width="3"/>
+  <!-- rivets -->
+  <circle cx="113" cy="240" r="7" fill="url(#brass)" stroke="#2a1a08" stroke-width="2"/><circle cx="399" cy="240" r="7" fill="url(#brass)" stroke="#2a1a08" stroke-width="2"/><circle cx="113" cy="440" r="7" fill="url(#brass)" stroke="#2a1a08" stroke-width="2"/><circle cx="399" cy="440" r="7" fill="url(#brass)" stroke="#2a1a08" stroke-width="2"/>
+  <!-- optic in the arch -->
+  <circle cx="256" cy="150" r="46" fill="#1a0f05" stroke="url(#brass)" stroke-width="8"/>
+  <circle cx="256" cy="150" r="34" fill="url(#optic)" filter="url(#glow)"/>
+  <circle cx="256" cy="150" r="9" fill="#fff8e6"/>
+  <path d="M206 150 h-34 M306 150 h34" stroke="#c8963e" stroke-width="6" stroke-linecap="round"/>
+  <!-- CRT screen -->
+  <rect x="146" y="222" width="220" height="186" rx="14" fill="#1a0f05" stroke="url(#brass)" stroke-width="6"/>
+  <rect x="150" y="226" width="212" height="178" rx="10" fill="url(#screen)"/>
+  <g clip-path="url(#scr)" filter="url(#glow)">
+    <!-- ternary bars: -1 0 +1 -->
+    <rect x="180" y="318" width="34" height="56" rx="3" fill="#48f86c"/>
+    <rect x="239" y="300" width="34" height="8" rx="3" fill="#48f86c"/>
+    <rect x="298" y="244" width="34" height="56" rx="3" fill="#48f86c"/>
+    <path d="M166 304 H 346" stroke="#48f86c" stroke-opacity=".35" stroke-width="2" stroke-dasharray="6 6"/>
+    <rect x="304" y="380" width="24" height="10" fill="#f5b544"/>
+  </g>
+  <rect x="150" y="226" width="212" height="178" rx="10" fill="url(#scan)"/>
+  <!-- data ribbon tabs -->
+  <path d="M176 490 v14 l10 -6 l10 6 v-14 Z M316 490 v14 l10 -6 l10 6 v-14 Z" fill="#9b1c22"/>
+</svg>

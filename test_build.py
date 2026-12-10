@@ -2,8 +2,9 @@
 """Build sanity checks for the AI Data Slate site.
 
 Run after build.py. Verifies every episode folder produced a page, YouTube IDs
-are 11-character embed-safe tokens, transcripts are non-empty, chapters link
-deep into youtu.be with correct seconds, and all internal links resolve.
+are 11-character embed-safe tokens, transcripts are non-empty, internal links
+and Slate Kit static assets resolve, Markdown tables render properly inside
+scrollable wrappers, and mobile overflow guards exist in CSS.
 """
 from __future__ import annotations
 
@@ -23,13 +24,37 @@ class LinkParser(HTMLParser):
         super().__init__()
         self.links: list[str] = []
         self.iframes: list[str] = []
+        self.imgs: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         data = dict(attrs)
-        if tag == "a" and data.get("href"):
-            self.links.append(data["href"])
-        if tag == "iframe" and data.get("src"):
-            self.iframes.append(data["src"])
+        if tag == "a":
+            href = data.get("href")
+            if href:
+                self.links.append(href)
+        if tag == "iframe":
+            src = data.get("src")
+            if src:
+                self.iframes.append(src)
+        if tag == "img":
+            src = data.get("src")
+            if src:
+                self.imgs.append(src)
+
+
+def check_internal(site: Path, refs: list[str], context: str, errors: list[str]) -> None:
+    for ref in refs:
+        parsed = urlparse(ref)
+        if parsed.scheme or parsed.netloc:
+            continue
+        if not parsed.path:
+            continue
+        if not parsed.path.startswith("/"):
+            errors.append(f"non-absolute internal ref {ref!r} in {context}")
+            continue
+        path = site / unquote(parsed.path.lstrip("/"))
+        if not path.exists() and not (path / "index.html").exists():
+            errors.append(f"broken internal ref {ref!r} in {context}")
 
 
 def main() -> int:
@@ -41,6 +66,36 @@ def main() -> int:
     site = args.site_dir.resolve()
     errors: list[str] = []
 
+    # Slate Kit assets & CSS regression guards
+    required_assets = [
+        "assets/style.css",
+        "assets/transcript.js",
+        "assets/art/dataslate_mark.svg",
+        "assets/art/backdrop.jpg",
+        "assets/art/gunmetal.jpg",
+        "assets/art/brass.jpg",
+        "assets/art/glass.jpg",
+        "assets/art/parchment.jpg",
+        "assets/art/seal_blank_512.webp",
+        "assets/art/ferrum-bust.webp",
+        "assets/art/skull-ix-bust.webp",
+        "assets/fonts/cinzel-latin-900-normal.woff2",
+        "assets/fonts/share-tech-mono-latin-400-normal.woff2",
+        "assets/fonts/spectral-latin-500-normal.woff2",
+        "assets/fonts/pirata-one-latin-400-normal.woff2",
+        "assets/fonts/im-fell-english-latin-400-normal.woff2",
+    ]
+    for rel in required_assets:
+        if not (site / rel).is_file():
+            errors.append(f"missing required asset: {rel}")
+
+    css_path = site / "assets/style.css"
+    if css_path.is_file():
+        css = css_path.read_text(encoding="utf-8")
+        for needle in ("--slate-phosphor", "--slate-brass", "overflow-wrap: anywhere", ".table-wrap"):
+            if needle not in css:
+                errors.append(f"style.css missing expected rule/token: {needle}")
+
     folders = sorted(
         p for p in root.iterdir()
         if p.is_dir() and (re.match(r"^ep\d{2}-", p.name) or p.name == "cracking-rsa")
@@ -48,34 +103,27 @@ def main() -> int:
     if not folders:
         errors.append("no episode folders found in source repo")
     for folder in folders:
-        page = site / folder.name / "index.html"
-        if not page.is_file():
-            errors.append(f"missing generated page: {page}")
+        page_file = site / folder.name / "index.html"
+        if not page_file.is_file():
+            errors.append(f"missing generated page: {page_file}")
             continue
-        text = page.read_text(encoding="utf-8")
-        transcript = (folder / "transcript.md")
+        text = page_file.read_text(encoding="utf-8")
+        transcript = folder / "transcript.md"
         if transcript.is_file() and not transcript.read_text(encoding="utf-8").strip():
             errors.append(f"empty transcript: {transcript}")
-        if "class=\"cue\"" not in text and "Pre-publication slate" not in text and "No transcript published yet" not in text:
+        if 'class="cue"' not in text and "Pre-publication slate" not in text and "No transcript published yet" not in text:
             errors.append(f"no transcript cues or placeholder: {folder.name}")
+        if "|---|" in text:
+            errors.append(f"unparsed Markdown table separator found in {folder.name}")
+        if "\x00T" in text or ">T0</a>" in text:
+            errors.append(f"unexpanded inline_md token placeholder found in {folder.name}")
         parser = LinkParser()
         parser.feed(text)
         for src in parser.iframes:
-            match = re.match(r"https://www\.youtube-nocookie\.com/embed/([^?\"]+)", src)
+            match = re.match(r'https://www\.youtube-nocookie\.com/embed/([^?"]+)', src)
             if not match or not YID.match(match.group(1)):
                 errors.append(f"bad YouTube embed src in {folder.name}: {src}")
-        for link in parser.links:
-            parsed = urlparse(link)
-            if parsed.scheme or parsed.netloc:
-                continue
-            if not parsed.path.startswith("/"):
-                errors.append(f"non-absolute internal link {link!r} in {folder.name}")
-                continue
-            path = site / unquote(parsed.path.lstrip("/"))
-            if not path.exists():
-                # /<folder>/ maps to <folder>/index.html
-                if not (path / "index.html").exists():
-                    errors.append(f"broken internal link {link!r} in {folder.name}")
+        check_internal(site, parser.links + parser.imgs, folder.name, errors)
 
     index = site / "index.html"
     if not index.is_file():
@@ -86,13 +134,7 @@ def main() -> int:
             errors.append("home page does not link to latest episode")
         parser = LinkParser()
         parser.feed(index_text)
-        for link in parser.links:
-            parsed = urlparse(link)
-            if parsed.scheme or parsed.netloc:
-                continue
-            path = site / unquote(parsed.path.lstrip("/"))
-            if not path.exists() and not (path / "index.html").exists():
-                errors.append(f"broken home link {link!r}")
+        check_internal(site, parser.links + parser.imgs, "index.html", errors)
 
     feed = site / "feed.xml"
     if not feed.is_file():
@@ -112,7 +154,7 @@ def main() -> int:
     if errors:
         print("FAIL: " + "\n  ".join(errors), file=sys.stderr)
         return 1
-    print(f"OK: {len(folders)} episode pages, embeds, transcripts, links and feed validated")
+    print(f"OK: {len(folders)} pages, Slate Kit assets, tables, embeds, transcripts, links and feed validated")
     return 0
 
 
