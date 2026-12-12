@@ -130,8 +130,10 @@ def main() -> int:
         errors.append("missing home page")
     else:
         index_text = index.read_text(encoding="utf-8")
-        if "/ep09-ban-math/" not in index_text:
-            errors.append("home page does not link to latest episode")
+        ep_folders = [f for f in folders if re.match(r"^ep\d{2}-", f.name)]
+        latest_ep = ep_folders[-1].name if ep_folders else "ep09-ban-math"
+        if f"/{latest_ep}/" not in index_text:
+            errors.append(f"home page does not link to latest episode ({latest_ep})")
         parser = LinkParser()
         parser.feed(index_text)
         check_internal(site, parser.links + parser.imgs, "index.html", errors)
