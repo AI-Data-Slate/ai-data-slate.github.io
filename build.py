@@ -74,7 +74,7 @@ def first_paragraph(text: str) -> str:
     for line in text.splitlines():
         stripped = line.strip()
         if not started:
-            if stripped and not stripped.startswith(("#", "Video:", "|", "```", "-", "*")):
+            if stripped and not stripped.startswith(("#", "Video:", "Published:", "|", "```", "-", "*")):
                 started = True
                 lines.append(stripped)
         elif stripped:
@@ -309,6 +309,12 @@ class Entry:
         return bool(self.lab_files or self.lab_readme or self.lab_results)
 
 
+def publication_date(readme: str) -> str:
+    # Dates in citations and lab logs are not upload dates.
+    match = re.search(r"^Published: (\d{4}-\d{2}-\d{2})$", readme, re.M)
+    return dt.date.fromisoformat(match[1]).isoformat() if match else ""
+
+
 def parse_entry(path: Path, repo_root: Path) -> Entry:
     readme = (path / "README.md").read_text(encoding="utf-8") if (path / "README.md").exists() else ""
     transcript = (path / "transcript.md").read_text(encoding="utf-8") if (path / "transcript.md").exists() else ""
@@ -333,8 +339,7 @@ def parse_entry(path: Path, repo_root: Path) -> Entry:
             if p.is_file() and p.suffix in {".py", ".ipynb", ".json", ".md", ".jsonl"}
         )
     kind = "episode" if re.match(r"^ep\d{2}-", path.name) else "experiment"
-    date_m = re.search(r"\b(202\d-\d{2}-\d{2})\b", lab_results or readme)
-    published = date_m.group(1) if date_m else "2026-12-09"
+    published = publication_date(readme)
     return Entry(
         folder=path.name, title=title, description=description, video=video,
         readme=readme, transcript=transcript, chapters=chapters,
@@ -616,7 +621,9 @@ def post_page(entry: Entry, stats: tuple[int, int, str]) -> str:
 {transcript_section}
 </article>"""
 
-    crumb = f'<a href="/">← All Slates</a> · {esc(entry.code_tag)} · {esc(entry.kind.upper())} · {esc(entry.published)}'
+    crumb = f'<a href="/">← All Slates</a> · {esc(entry.code_tag)} · {esc(entry.kind.upper())}'
+    if entry.published:
+        crumb += f' · {esc(entry.published)}'
     seal = ("LAB", "VERIFIED") if entry.has_lab else (("SOURCE", "CITED") if entry.sources else ("SLATE", "SEALED"))
     active = "labs" if entry.kind == "experiment" else "archive"
     return page(
@@ -636,7 +643,49 @@ def post_page(entry: Entry, stats: tuple[int, int, str]) -> str:
     )
 
 
-def home_page(entries: list[Entry], stats: tuple[int, int, str]) -> str:
+def archive_links(folder: str, video: str, published: str) -> str:
+    path = quote(folder)
+    date = f'<time>{esc(published)}</time>' if published else ''
+    return (
+        f'<div class="sk-archive-links">{date}'
+        f'<a href="{esc(video)}">Watch</a>'
+        f'<a href="{REPO_URL}/tree/main/{path}">Notes</a>'
+        f'<a href="{REPO_URL}/blob/main/{path}/transcript.md">Transcript</a></div>'
+    )
+
+
+def extra_archive(root: Path) -> str:
+    # Keep the channel trailer and Shorts out of the numbered episode feed.
+    sections = []
+    for anchor, heading, pattern in (
+        ("shorts", "Shorts", "shorts/*/README.md"),
+        ("trailer", "Channel trailer", "trailer/README.md"),
+    ):
+        cards = []
+        for md in sorted(root.glob(pattern)):
+            text = md.read_text(encoding="utf-8")
+            match = re.search(r"^Video: (https://(?:youtube\.com/shorts/|youtu\.be/)[\w-]{11})$", text, re.M)
+            if not match:
+                continue
+            folder = md.parent.relative_to(root).as_posix()
+            title = slug_title(text.splitlines()[0], folder)
+            published = publication_date(text)
+            links = archive_links(folder, match[1], published)
+            card = (f'<article class="sk-ep-card"><div class="sk-ep-body">'
+                    f'<h3>{esc(title)}</h3></div>{links}</article>')
+            cards.append((published, card))
+        if cards:
+            cards.sort(key=lambda pair: pair[0], reverse=True)
+            sections.append(
+                f'<section class="sk-panel sk-corners" id="{anchor}">'
+                f'<div class="sk-sec-head"><h2>{heading}</h2></div>'
+                f'<div class="sk-grid">{"".join(card for _, card in cards)}</div></section>'
+            )
+    return "\n".join(sections)
+
+
+def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str) -> str:
+    shorts_link = '<a class="sk-btn-ghost" href="#shorts">Browse Shorts</a>' if 'id="shorts"' in extras else ""
     episodes = [e for e in entries if e.kind == "episode"]
     experiments = [e for e in entries if e.kind == "experiment" or e.has_lab]
     featured = episodes[0] if episodes else entries[0]
@@ -660,12 +709,14 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str]) -> str:
                 f'<div class="sk-ep-thumb"><div class="sk-no-video"><strong>Pre-pub</strong></div>'
                 f'<span class="sk-ep-badge">{esc(e.code_tag)}</span></div>'
             )
+        actions = archive_links(e.folder, f"https://youtu.be/{e.video}", e.published) if e.video else ""
         ep_cards.append(
+            '<article class="sk-archive-item">'
             f'<a class="sk-ep-card" href="/{esc(e.folder)}/">'
             f"{thumb_block}"
             f'<div class="sk-ep-body"><h3>{esc(e.title)}</h3>'
             f"<p>{esc(e.description[:185])}{'…' if len(e.description) > 185 else ''}</p>"
-            f'<div class="sk-ep-lamps">{"".join(lamps)}</div></div></a>'
+            f'<div class="sk-ep-lamps">{"".join(lamps)}</div></div></a>{actions}</article>'
         )
 
     lab_cards: list[str] = []
@@ -688,6 +739,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str]) -> str:
       <div class="sk-actions">
         <a class="sk-btn" href="/{esc(featured.folder)}/">Open {esc(featured.code_tag)} Slate →</a>
         <a class="sk-btn-ghost" href="#archive">Browse all {len(episodes)} episodes</a>
+        {shorts_link}
       </div>
     </div>
     {embed(featured.video, featured.title, featured.code_tag + ' LIVE TRANSMISSION')}
@@ -715,10 +767,11 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str]) -> str:
 <div class="sk-tracery" aria-hidden="true"></div>
 
 <section class="sk-panel sk-corners" id="archive">
-  <div class="sk-sec-head"><h2>Episode Archive</h2><span class="sk-sec-meta">{len(episodes)} dispatches · newest first</span></div>
+  <div class="sk-sec-head"><h2>Full episodes</h2><span class="sk-sec-meta">{len(episodes)} dispatches · newest first</span></div>
   <div class="sk-grid">{''.join(ep_cards)}</div>
 </section>
 
+{extras}
 <section class="sk-panel sk-corners" id="labs">
   <div class="sk-sec-head"><h2>Runnable Labs &amp; Receipts</h2><span class="sk-sec-meta">Reproduce the runs locally</span></div>
   <div class="sk-grid">{''.join(lab_cards)}</div>
@@ -762,10 +815,11 @@ def atom_feed(entries: list[Entry]) -> str:
         "<author><name>AI Data Slate</name></author>",
     ]
     for e in entries:
+        updated = f"{e.published}T00:00:00Z" if e.published else now
         content = esc(e.description + (" " + e.transcript[:2000] if e.transcript else ""))
         parts.append(
             f"<entry><title>{esc(e.title)}</title><link href=\"{esc(e.url)}\" rel=\"alternate\"/>"
-            f"<id>{esc(e.url)}</id><updated>{e.published}T00:00:00Z</updated>"
+            f"<id>{esc(e.url)}</id><updated>{updated}</updated>"
             f"<summary>{esc(e.description)}</summary><content type=\"text\">{content}</content></entry>"
         )
     parts.append("</feed>")
@@ -795,7 +849,7 @@ def main() -> None:
     latest_tag = episodes[0].code_tag if episodes else "LAB"
     stats = (len(episodes), lab_count, latest_tag)
 
-    (out / "index.html").write_text(home_page(entries, stats), encoding="utf-8")
+    (out / "index.html").write_text(home_page(entries, stats, extra_archive(root)), encoding="utf-8")
     (out / "feed.xml").write_text(atom_feed(entries), encoding="utf-8")
     for entry in entries:
         dest = out / entry.folder
