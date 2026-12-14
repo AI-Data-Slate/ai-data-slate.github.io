@@ -1,0 +1,29 @@
+name: Validate site
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out site
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check out published catalog
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: AI-Data-Slate/episodes
+          ref: main
+          path: episodes
+          persist-credentials: false
+      - name: Build and test without deploying
+        run: |
+          python3 build.py --episodes-dir episodes --out _site
+          python3 test_build.py --episodes-dir episodes --site-dir _site
