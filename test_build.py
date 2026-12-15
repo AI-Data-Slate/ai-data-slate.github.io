@@ -137,6 +137,24 @@ def main() -> int:
         parser = LinkParser()
         parser.feed(index_text)
         check_internal(site, parser.links + parser.imgs, "index.html", errors)
+        if "Full episodes" not in index_text or "#archive" not in parser.links:
+            errors.append("missing full episode archive shortcut")
+        if (root / "shorts").is_dir() and "#shorts" not in parser.links:
+            errors.append("missing Shorts shortcut")
+        uploads = sorted(root.glob("ep[0-9][0-9]-*/README.md"))
+        uploads += sorted(root.glob("shorts/*/README.md")) + list(root.glob("trailer/README.md"))
+        for md in uploads:
+            folder = md.parent.relative_to(root).as_posix()
+            video = re.search(r"^Video: (\S+)$", md.read_text(encoding="utf-8"), re.M)
+            repo = "https://github.com/AI-Data-Slate/episodes"
+            if not video and folder.startswith("ep"):
+                continue  # Pending episodes have no public watch link.
+            if not video or video[1] not in parser.links:
+                errors.append(f"missing video on homepage: {folder}")
+            if f"{repo}/tree/main/{folder}" not in parser.links:
+                errors.append(f"missing archive notes: {folder}")
+            if not md.with_name("transcript.md").is_file() or f"{repo}/blob/main/{folder}/transcript.md" not in parser.links:
+                errors.append(f"missing archive transcript: {folder}")
 
     feed = site / "feed.xml"
     if not feed.is_file():
@@ -148,6 +166,13 @@ def main() -> int:
             if root_el.tag != "{http://www.w3.org/2005/Atom}feed":
                 errors.append("feed.xml root is not Atom feed")
             entries = root_el.findall("a:entry", ns)
+            dates = {item.findtext("a:id", "", ns).rstrip("/").split("/")[-1]:
+                     item.findtext("a:updated", "", ns)[:10] for item in entries}
+            for folder in folders:
+                md = (folder / "README.md").read_text(encoding="utf-8")
+                date = re.search(r"^Published: (\S+)$", md, re.M)
+                if date and dates.get(folder.name) != date[1]:
+                    errors.append(f"feed date disagrees with Published: {folder.name}")
             if len(entries) != len(folders):
                 errors.append(f"feed has {len(entries)} entries, expected {len(folders)}")
         except ET.ParseError as exc:

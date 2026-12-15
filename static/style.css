@@ -809,6 +809,14 @@ pre code {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+.sk-archive-item { display: flex; flex-direction: column; min-width: 0; }
+.sk-archive-item .sk-ep-card { flex: 1; }
+.sk-archive-links {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px;
+  font-size: 0.875rem; align-items: center; margin-top: auto;
+}
+.sk-archive-links time { margin-right: auto; }
+.sk-archive-links a { text-decoration: underline; text-underline-offset: 3px; }
 .sk-ep-card {
   display: flex;
   flex-direction: column;

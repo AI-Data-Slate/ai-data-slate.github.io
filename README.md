@@ -13,7 +13,9 @@ python3 test_build.py --episodes-dir episodes --site-dir _site
 python3 -m http.server 8000 --directory _site
 ```
 
-`build.py` uses only the Python standard library and finishes in well under a second. To add an episode, push a new `epNN-*` folder with a `README.md` containing `Video: https://youtu.be/<id>` and a `transcript.md` to the episodes repo `main`. A push triggers the workflow here via `repository_dispatch` when a cross-repo token is configured, and the daily 06:17 UTC build picks it up otherwise.
+`build.py` uses only the Python standard library and finishes in well under a second. To add an episode, push a new `epNN-*` folder with a `README.md` containing `Video: https://youtu.be/<id>` and `Published: YYYY-MM-DD` on separate lines and a `transcript.md` to the episodes repo `main`. A push triggers the workflow here via `repository_dispatch` when a cross-repo token is configured, and the daily 06:17 UTC build picks it up otherwise.
+
+Shorts live in `shorts/<slug>/` with `Video: https://youtube.com/shorts/<id>`. The channel trailer lives in `trailer/` and uses a `youtu.be` link. Both use the same `Published: YYYY-MM-DD` line and `transcript.md` as full episodes. Use the public YouTube release date, not a date from a citation.
 
 ## Publishing
 
