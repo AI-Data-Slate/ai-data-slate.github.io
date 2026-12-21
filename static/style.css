@@ -1253,6 +1253,8 @@ pre code {
 .speaker-ix { color: var(--slate-phosphor-hot); }
 .speaker-primus { color: var(--slate-ember); }
 .speaker-clip { color: #8ec9b0; }
+.speaker-inquisitor { color: #d9a0a0; }
+.speaker-scum { color: #c9b3e6; }
 
 /* ------------------------------------------------ Band 4: Status Footer */
 .sk-foot {

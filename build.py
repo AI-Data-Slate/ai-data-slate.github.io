@@ -59,8 +59,11 @@ def video_ids(text: str) -> list[str]:
     return seen
 
 
-def seconds(h: str, m: str, s: str | None) -> int:
-    return int(h or 0) * 3600 + int(m) * 60 + int(s or 0)
+def seconds(a: str, b: str, c: str | None = None) -> int:
+    """Timestamp -> seconds. Two fields are ``MM:SS`` (the episodes' format), three are ``HH:MM:SS``."""
+    if c is None:
+        return int(a or 0) * 60 + int(b)
+    return int(a or 0) * 3600 + int(b) * 60 + int(c)
 
 
 def slug_title(line: str, fallback: str) -> str:
@@ -479,6 +482,10 @@ def embed(video: str, title: str, badge: str = "PICT-FEED") -> str:
 
 def _speaker_class(speaker: str) -> str:
     low = speaker.lower()
+    if "inquisitor" in low:
+        return "speaker-inquisitor"
+    if "scum master" in low:
+        return "speaker-scum"
     if "ferrum" in low or "adept" in low:
         return "speaker-ferrum"
     if "ix" in low or "nine" in low or "skull" in low or "capitis" in low:

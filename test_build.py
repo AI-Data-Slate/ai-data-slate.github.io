@@ -57,6 +57,25 @@ def check_internal(site: Path, refs: list[str], context: str, errors: list[str])
             errors.append(f"broken internal ref {ref!r} in {context}")
 
 
+def check_parsers(errors: list[str]) -> None:
+    """Regression checks for timestamp parsing and guest speaker classes (no episodes needed)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import build
+
+    cases = [(("00", "35", None), 35), (("00", "59", None), 59), (("12", "05", None), 725),
+             (("1", "02", "03"), 3723), (("00", "35", "07"), 35 * 60 + 7)]
+    for args, want in cases:
+        if build.seconds(*args) != want:
+            errors.append(f"seconds{args} = {build.seconds(*args)}, expected {want}")
+    m = build.CHAPTER.match("- 00:35 Cold open")
+    if not m or build.Chapter("x", build.seconds(*m.groups()[:3]), "00:35").url("abcdefghijk") != "https://youtu.be/abcdefghijk?t=35":
+        errors.append("chapter [00:35] must link to ?t=35")
+    for who, cls in [("The Inquisitor", "speaker-inquisitor"), ("THE SCUM MASTER", "speaker-scum"),
+                     ("Ferrum", "speaker-ferrum"), ("Os Capitis IX", "speaker-ix"), ("Some Clip", "speaker-clip")]:
+        if build._speaker_class(who) != cls:
+            errors.append(f"_speaker_class({who!r}) = {build._speaker_class(who)!r}, expected {cls!r}")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--episodes-dir", required=True, type=Path)
@@ -65,6 +84,11 @@ def main() -> int:
     root = args.episodes_dir.resolve()
     site = args.site_dir.resolve()
     errors: list[str] = []
+    check_parsers(errors)
+    css = (Path(__file__).resolve().parent / "static" / "style.css").read_text(encoding="utf-8")
+    for cls in ("speaker-inquisitor", "speaker-scum"):
+        if f".{cls}" not in css:
+            errors.append(f"style.css lacks .{cls}")
 
     # Slate Kit assets & CSS regression guards
     required_assets = [
