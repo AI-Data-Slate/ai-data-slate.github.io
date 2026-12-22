@@ -58,6 +58,14 @@ def check_internal(site: Path, refs: list[str], context: str, errors: list[str])
             errors.append(f"broken internal ref {ref!r} in {context}")
 
 
+def check_nine(text: str, context: str, errors: list[str]) -> None:
+    """Floating Nine needs his script, and visitors need the switch that hides him."""
+    if '<script src="/assets/nine.js" defer></script>' not in text:
+        errors.append(f"floating Nine script missing in {context}")
+    if '<span hidden> · <button type="button" class="sk-nine-toggle">' not in text:
+        errors.append(f"floating Nine switch missing in {context}")
+
+
 def check_parsers(errors: list[str]) -> None:
     """Regression checks for timestamp parsing and guest speaker classes (no episodes needed)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -136,6 +144,8 @@ def main() -> int:
     required_assets = [
         "assets/style.css",
         "assets/transcript.js",
+        "assets/nine.js",
+        "assets/art/nine-sheet.webp",
         "assets/art/dataslate_mark.svg",
         "assets/art/backdrop.jpg",
         "assets/art/gunmetal.jpg",
@@ -181,6 +191,7 @@ def main() -> int:
             errors.append(f"no transcript cues or placeholder: {folder.name}")
         if "|---|" in text:
             errors.append(f"unparsed Markdown table separator found in {folder.name}")
+        check_nine(text, folder.name, errors)
         if "\x00T" in text or ">T0</a>" in text:
             errors.append(f"unexpanded inline_md token placeholder found in {folder.name}")
         parser = LinkParser()
@@ -203,6 +214,7 @@ def main() -> int:
         parser = LinkParser()
         parser.feed(index_text)
         check_internal(site, parser.links + parser.imgs, "index.html", errors)
+        check_nine(index_text, "index.html", errors)
         if "Full episodes" not in index_text or "#archive" not in parser.links:
             errors.append("missing full episode archive shortcut")
         if (root / "shorts").is_dir() and "#shorts" not in parser.links:
