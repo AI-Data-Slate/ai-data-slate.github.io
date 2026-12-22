@@ -19,6 +19,10 @@ Shorts live in `shorts/<slug>/` with `Video: https://youtube.com/shorts/<id>`. T
 
 Hermes add-ons live in `pets/<name>/` and `themes/<name>/`. Each package README becomes a card in the home page's Extras section: the `# ` heading is the title, the first paragraph is the description and the first image on its own line is the preview. A package without a preview image fails the build.
 
+## Floating Nine
+
+`static/nine.js` floats Nine around the edges of every page. He stays out of the reading column, stops moving when the visitor prefers reduced motion, and can be hidden from the footer. `static/art/nine-sheet.webp` is five rows of the pet spritesheet in the episodes repo; the script header says which ones.
+
 ## Publishing
 
 `.github/workflows/pages.yml` rebuilds on push, manual dispatch, daily schedule and `repository_dispatch` (`episodes-updated`), then deploys through the official GitHub Pages actions. Enable Pages once with:

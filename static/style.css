@@ -1299,6 +1299,107 @@ pre code {
 .sk-foot-links a { color: var(--slate-brass); text-decoration: none; }
 .sk-foot-links a:hover { color: var(--slate-phosphor-hot); }
 
+/* ------------------------------------------ Nine, floating (nine.js) */
+.sk-nine {
+  --nine-w: 120px;
+  --nine-h: 130px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 15;
+  width: var(--nine-w);
+  height: var(--nine-h);
+  pointer-events: none;
+  visibility: hidden;
+  transition: transform 1.6s cubic-bezier(0.45, 0.05, 0.4, 1);
+  will-change: transform;
+}
+.sk-nine.is-here { visibility: visible; }
+.sk-nine-bob { animation: nine-bob 1.7s ease-in-out infinite alternate; transition: translate 300ms ease; }
+.sk-nine.is-ducking .sk-nine-bob { translate: 0 58%; }
+.sk-nine-sprite {
+  --row: 0;
+  width: var(--nine-w);
+  height: var(--nine-h);
+  background: url('/assets/art/nine-sheet.webp') 0 calc(var(--nine-h) * -1 * var(--row)) / calc(var(--nine-w) * 8) calc(var(--nine-h) * 5) no-repeat;
+  animation: nine-frames 1.2s steps(8) infinite;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+}
+.sk-nine[data-face='left'] .sk-nine-sprite { transform: scaleX(-1); }
+.sk-nine[data-act='fly'] .sk-nine-sprite { --row: 1; animation-duration: 0.7s; }
+.sk-nine[data-act='wave'] .sk-nine-sprite { --row: 2; animation-duration: 0.9s; }
+.sk-nine[data-act='hop'] .sk-nine-sprite { --row: 3; animation-duration: 0.8s; }
+.sk-nine[data-act='scan'] .sk-nine-sprite { --row: 4; animation-duration: 1.3s; }
+.sk-nine-hit {
+  position: absolute;
+  inset: 12% 18% 8%;
+  border-radius: 45%;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.sk-nine.is-crossing .sk-nine-hit,
+.sk-nine.is-ducking .sk-nine-hit { pointer-events: none; }
+.sk-nine-say {
+  position: absolute;
+  bottom: 92%;
+  right: 12%;
+  width: max-content;
+  max-width: 190px;
+  padding: 7px 10px;
+  font-family: var(--slate-font-mono);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--slate-seal-gold);
+  background: rgba(11, 9, 6, 0.95);
+  border: 1px solid var(--slate-brass);
+  border-radius: 3px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.sk-nine[data-face='right'] .sk-nine-say { right: auto; left: 12%; }
+.sk-nine.is-talking .sk-nine-say { opacity: 1; }
+.sk-nine-x {
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  width: 24px;
+  height: 24px;
+  font: 700 16px/22px var(--slate-font-mono);
+  text-align: center;
+  color: var(--slate-bone);
+  background: rgba(11, 9, 6, 0.92);
+  border: 1px solid var(--slate-brass-dark);
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+}
+.sk-nine-hit:hover ~ .sk-nine-x,
+.sk-nine-x:hover,
+.sk-nine.is-talking .sk-nine-x { opacity: 1; pointer-events: auto; }
+.sk-nine-toggle {
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--slate-brass);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sk-nine-toggle:hover { color: var(--slate-phosphor-hot); }
+@keyframes nine-frames { to { background-position-x: calc(var(--nine-w) * -8); } }
+@keyframes nine-bob { from { transform: translateY(-5px); } to { transform: translateY(5px); } }
+@media (max-width: 960px) {
+  .sk-nine { --nine-w: 88px; --nine-h: 95px; }
+  .sk-foot { padding-bottom: 112px; }   /* the last links clear his lane */
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-nine-bob, .sk-nine-sprite { animation: none; }
+}
+@media print {
+  .sk-nine { display: none; }
+}
+
 /* --------------------------------------------------------- Responsive */
 @media (max-width: 960px) {
   .sk-mast-inner { grid-template-columns: 1fr; gap: 8px; }

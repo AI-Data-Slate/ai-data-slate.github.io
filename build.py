@@ -396,6 +396,7 @@ def page(
 <link rel="icon" type="image/svg+xml" href="/assets/art/dataslate_mark.svg">
 <link rel="alternate" type="application/atom+xml" title="AI Data Slate feed" href="/feed.xml">
 <link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/nine.js" defer></script>
 {extra_head}
 </head>
 <body>
@@ -456,7 +457,7 @@ def page(
     <span class="sk-status-text">+++ ARCHIVE NOMINAL · SYNTHETIC HOSTS, REAL RECEIPTS +++</span>
     <span class="sk-eq" aria-hidden="true"></span>
   </div>
-  <p class="sk-foot-links">AI Data Slate · <a href="{CHANNEL_URL}">@AIDataSlate</a> · <a href="{REPO_URL}">Episodes Repo</a> · <a href="/feed.xml">Atom Feed</a></p>
+  <p class="sk-foot-links">AI Data Slate · <a href="{CHANNEL_URL}">@AIDataSlate</a> · <a href="{REPO_URL}">Episodes Repo</a> · <a href="/feed.xml">Atom Feed</a><span hidden> · <button type="button" class="sk-nine-toggle">Hide Nine</button></span></p>
 </footer>
 </body>
 </html>"""
