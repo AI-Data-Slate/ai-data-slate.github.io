@@ -807,7 +807,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, ad
       <div class="sk-host-portrait"><img src="/assets/art/skull-ix-bust.webp" alt="Os Capitis IX" width="72" height="72"></div>
       <div>
         <div class="sk-host-name">Os Capitis IX</div>
-        <div class="sk-host-role">Servo-Skull · Receipts &amp; Audits</div>
+        <div class="sk-host-role">Cyber-Skull · Receipts &amp; Audits</div>
         <div class="sk-host-bio">Brings the raw terminal logs, catches the loopholes, and keeps the verdict honest.</div>
       </div>
     </div>
