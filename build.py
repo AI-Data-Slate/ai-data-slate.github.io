@@ -413,9 +413,10 @@ def page(
     <nav class="sk-nav" aria-label="Primary">
       <a href="/#archive"{nav_cls('archive')}><span class="nav-num">I</span>Archive</a>
       <a href="/#labs"{nav_cls('labs')}><span class="nav-num">II</span>Labs</a>
-      <a href="{CHANNEL_URL}"><span class="nav-num">III</span>YouTube</a>
-      <a href="{REPO_URL}"><span class="nav-num">IV</span>GitHub</a>
-      <a href="/feed.xml"><span class="nav-num">V</span>Feed</a>
+      <a href="/#extras"><span class="nav-num">III</span>Extras</a>
+      <a href="{CHANNEL_URL}"><span class="nav-num">IV</span>YouTube</a>
+      <a href="{REPO_URL}"><span class="nav-num">V</span>GitHub</a>
+      <a href="/feed.xml"><span class="nav-num">VI</span>Feed</a>
     </nav>
     <div class="sk-kpis" aria-label="Archive counters">
       <div class="sk-kpi"><span class="sk-kpi-v">{ep_count}</span><span class="sk-kpi-l">Episodes</span></div>
@@ -691,7 +692,45 @@ def extra_archive(root: Path) -> str:
     return "\n".join(sections)
 
 
-def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str) -> str:
+def hermes_extras(root: Path, assets_out: Path) -> str:
+    """Cards for Hermes add-ons: every pets/* and themes/* package whose README has a preview image."""
+    cards = []
+    for badge, pattern in (("Pet", "pets/*/README.md"), ("Theme", "themes/*/README.md")):
+        for md in sorted(root.glob(pattern)):
+            text = md.read_text(encoding="utf-8")
+            folder = md.parent.relative_to(root).as_posix()
+            shot = re.search(r"^!\[([^\]]*)\]\(([^):]+)\)$", text, re.M)
+            if not shot:
+                continue
+            source = (md.parent / shot[2]).resolve()
+            if not source.is_file() or md.parent.resolve() not in source.parents:
+                raise SystemExit(f"{folder}: preview image {shot[2]} not found in the package")
+            name = folder.replace("/", "-") + source.suffix
+            (assets_out / "extras").mkdir(exist_ok=True)
+            shutil.copyfile(source, assets_out / "extras" / name)
+            title = slug_title(text.splitlines()[0], folder)
+            blurb = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", first_paragraph(text))
+            blurb = re.sub(r"[`*]", "", blurb)
+            href = f"{REPO_URL}/tree/main/{quote(folder)}"
+            install = f'<a href="{href}#quick-install">Install</a>' if section(text, "Quick install") else ""
+            cards.append(
+                '<article class="sk-archive-item">'
+                f'<a class="sk-ep-card" href="{href}">'
+                f'<div class="sk-ep-thumb sk-extra-thumb"><img loading="lazy" src="/assets/extras/{quote(name)}" alt="{esc(shot[1])}">'
+                f'<span class="sk-ep-badge">{badge}</span></div>'
+                f'<div class="sk-ep-body"><h3>{esc(title)}</h3><p>{esc(blurb)}</p></div></a>'
+                f'<div class="sk-archive-links">{install}<a href="{href}">Files</a></div></article>'
+            )
+    if not cards:
+        return ""
+    return (
+        '<section class="sk-panel sk-corners" id="extras">'
+        '<div class="sk-sec-head"><h2>Hermes extras</h2><span class="sk-sec-meta">Free add-ons for Hermes Agent</span></div>'
+        f'<div class="sk-grid">{"".join(cards)}</div></section>'
+    )
+
+
+def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, add_ons: str = "") -> str:
     shorts_link = '<a class="sk-btn-ghost" href="#shorts">Browse Shorts</a>' if 'id="shorts"' in extras else ""
     episodes = [e for e in entries if e.kind == "episode"]
     experiments = [e for e in entries if e.kind == "experiment" or e.has_lab]
@@ -784,6 +823,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str) ->
   <div class="sk-grid">{''.join(lab_cards)}</div>
 </section>
 
+{add_ons}
 <aside class="sk-writ" aria-label="About the Reliquary">
   <div class="sk-writ-head">
     <span class="sk-writ-kicker">The Reliquary Charter · Synthetic Hosts, Real Receipts</span>
@@ -856,7 +896,7 @@ def main() -> None:
     latest_tag = episodes[0].code_tag if episodes else "LAB"
     stats = (len(episodes), lab_count, latest_tag)
 
-    (out / "index.html").write_text(home_page(entries, stats, extra_archive(root)), encoding="utf-8")
+    (out / "index.html").write_text(home_page(entries, stats, extra_archive(root), hermes_extras(root, assets_out)), encoding="utf-8")
     (out / "feed.xml").write_text(atom_feed(entries), encoding="utf-8")
     for entry in entries:
         dest = out / entry.folder

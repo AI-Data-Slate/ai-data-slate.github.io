@@ -165,6 +165,13 @@ def main() -> int:
             errors.append("missing full episode archive shortcut")
         if (root / "shorts").is_dir() and "#shorts" not in parser.links:
             errors.append("missing Shorts shortcut")
+        packages = [md for kind in ("pets", "themes") for md in sorted(root.glob(f"{kind}/*/README.md"))]
+        if packages and ('id="extras"' not in index_text or "/#extras" not in parser.links):
+            errors.append("missing Hermes extras section or nav link")
+        for md in packages:
+            folder = md.parent.relative_to(root).as_posix()
+            if f"https://github.com/AI-Data-Slate/episodes/tree/main/{folder}" not in parser.links:
+                errors.append(f"missing Hermes extra on homepage: {folder}")
         uploads = sorted(root.glob("ep[0-9][0-9]-*/README.md"))
         uploads += sorted(root.glob("shorts/*/README.md")) + list(root.glob("trailer/README.md"))
         for md in uploads:
