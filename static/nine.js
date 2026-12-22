@@ -23,10 +23,12 @@
   const shell = document.querySelector('.sk-shell');
   if (!toggle || !shell) return;
 
-  // Private windows can block storage; Nine then just forgets the choice.
-  const saved = {
-    get off() { try { return localStorage.getItem(KEY) === 'off'; } catch { return false; } },
-    set off(value) { try { value ? localStorage.setItem(KEY, 'off') : localStorage.removeItem(KEY); } catch {} },
+  // Private windows can block storage. The choice then lasts for this page only.
+  let off = false;
+  try { off = localStorage.getItem(KEY) === 'off'; } catch {}
+  const setOff = (value) => {
+    off = value;
+    try { value ? localStorage.setItem(KEY, 'off') : localStorage.removeItem(KEY); } catch {}
   };
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const between = (low, high) => low + Math.random() * (high - low);
@@ -56,7 +58,7 @@
     hit.addEventListener('pointerenter', () => { if (pet.dataset.act === 'idle') act('wave'); });
     hit.addEventListener('pointerleave', () => { if (pet.dataset.act === 'wave') act('idle'); });
     hit.addEventListener('click', speak);
-    close.addEventListener('click', () => { saved.off = true; stop(); });
+    close.addEventListener('click', () => { setOff(true); stop(); });
   }
 
   const act = (name) => { pet.dataset.act = name; };
@@ -168,19 +170,23 @@
   }
 
   function rehome() {
-    if (!pet || saved.off) return;
+    if (!pet || off) return;
+    const mine = ++run;      // a flight across the old width no longer makes sense
     const lane = lanes();
     pet.classList.remove('is-crossing');
+    act('idle');
+    settle();
     place(lane[at.side], Math.min(Math.max(at.y, lane.top), lane.floor), 0);
+    if (!still.matches) patrol(mine);
   }
 
   toggle.parentElement.hidden = false;
-  toggle.addEventListener('click', () => { saved.off = !saved.off; saved.off ? stop() : start(); });
+  toggle.addEventListener('click', () => { setOff(!off); off ? stop() : start(); });
   addEventListener('resize', rehome);
   addEventListener('scroll', duck, { passive: true });
-  still.addEventListener('change', () => { if (!saved.off) start(); });
+  still.addEventListener('change', () => { if (!off) start(); });
 
-  if (saved.off) stop();
+  if (off) stop();
   else if (document.readyState === 'complete') start();
   else addEventListener('load', start, { once: true });
 })();
