@@ -693,7 +693,7 @@ def extra_archive(root: Path) -> str:
 
 
 def hermes_extras(root: Path, assets_out: Path) -> str:
-    """Cards for Hermes add-ons: every pets/* and themes/* package whose README has a preview image."""
+    """Cards for Hermes add-ons: one per pets/* and themes/* package, each needing a preview image."""
     cards = []
     for badge, pattern in (("Pet", "pets/*/README.md"), ("Theme", "themes/*/README.md")):
         for md in sorted(root.glob(pattern)):
@@ -701,10 +701,12 @@ def hermes_extras(root: Path, assets_out: Path) -> str:
             folder = md.parent.relative_to(root).as_posix()
             shot = re.search(r"^!\[([^\]]*)\]\(([^):]+)\)$", text, re.M)
             if not shot:
-                continue
+                raise SystemExit(f"{folder}: README.md needs a preview image on its own line, e.g. ![Preview](preview/shot.webp)")
             source = (md.parent / shot[2]).resolve()
-            if not source.is_file() or md.parent.resolve() not in source.parents:
-                raise SystemExit(f"{folder}: preview image {shot[2]} not found in the package")
+            if md.parent.resolve() not in source.parents:
+                raise SystemExit(f"{folder}: preview image {shot[2]} is outside the package")
+            if not source.is_file():
+                raise SystemExit(f"{folder}: preview image {shot[2]} not found")
             name = folder.replace("/", "-") + source.suffix
             (assets_out / "extras").mkdir(exist_ok=True)
             shutil.copyfile(source, assets_out / "extras" / name)
@@ -712,7 +714,9 @@ def hermes_extras(root: Path, assets_out: Path) -> str:
             blurb = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", first_paragraph(text))
             blurb = re.sub(r"[`*]", "", blurb)
             href = f"{REPO_URL}/tree/main/{quote(folder)}"
-            install = f'<a href="{href}#quick-install">Install</a>' if section(text, "Quick install") else ""
+            heading = re.search(r"^#{2,4}\s+((?:quick\s+)?install\b.*?)\s*$", text, re.I | re.M)
+            anchor = re.sub(r"[^\w\- ]", "", heading[1].lower()).replace(" ", "-") if heading else ""
+            install = f'<a href="{href}#{quote(anchor)}">Install</a>' if anchor else ""
             cards.append(
                 '<article class="sk-archive-item">'
                 f'<a class="sk-ep-card" href="{href}">'

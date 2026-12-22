@@ -17,7 +17,7 @@ python3 -m http.server 8000 --directory _site
 
 Shorts live in `shorts/<slug>/` with `Video: https://youtube.com/shorts/<id>`. The channel trailer lives in `trailer/` and uses a `youtu.be` link. Both use the same `Published: YYYY-MM-DD` line and `transcript.md` as full episodes. Use the public YouTube release date, not a date from a citation.
 
-Hermes add-ons live in `pets/<name>/` and `themes/<name>/`. Each package README becomes a card in the home page's Extras section: the `# ` heading is the title, the first paragraph is the description and the first image is the preview.
+Hermes add-ons live in `pets/<name>/` and `themes/<name>/`. Each package README becomes a card in the home page's Extras section: the `# ` heading is the title, the first paragraph is the description and the first image on its own line is the preview. A package without a preview image fails the build.
 
 ## Publishing
 
