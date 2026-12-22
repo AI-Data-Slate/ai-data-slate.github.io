@@ -11,10 +11,11 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 YID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
@@ -76,6 +77,46 @@ def check_parsers(errors: list[str]) -> None:
             errors.append(f"_speaker_class({who!r}) = {build._speaker_class(who)!r}, expected {cls!r}")
 
 
+def check_extras(errors: list[str]) -> None:
+    """Hermes extras cards from throwaway packages (no episodes needed)."""
+    import build
+
+    def render(readme: str | None, name: str = "demo") -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            root, assets = Path(tmp) / "src", Path(tmp) / "assets"
+            assets.mkdir()
+            root.mkdir()
+            (root / "outside.png").write_bytes(b"x")
+            if readme is not None:
+                package = root / "themes" / name
+                package.mkdir(parents=True)
+                (package / "shot.png").write_bytes(b"x")
+                (package / "README.md").write_text(readme, encoding="utf-8")
+            try:
+                html = build.hermes_extras(root, assets)
+            except SystemExit as exc:
+                return f"EXIT {exc}"
+            if readme is not None and not (assets / "extras" / f"themes-{name}.png").is_file():
+                errors.append(f"extras preview not copied: {name}")
+            return html
+
+    base = "# Demo\n\nA theme.\n\n![Shot](shot.png)\n\n"
+    cases = [
+        ("no packages", render(None), ""),
+        ("no image", render("# Demo\n\nA theme.\n"), "needs a preview image"),
+        ("missing image", render(base.replace("shot.png", "gone.png")), "not found"),
+        ("escaping image", render(base.replace("shot.png", "../../outside.png")), "outside the package"),
+        ("install link", render(base + "## Quick install\n"), "/themes/demo#quick-install\""),
+        ("install variant", render(base + "### Quick install steps\n"), "/themes/demo#quick-install-steps\""),
+        ("folder with space", render(base, "big demo"), "/assets/extras/themes-big%20demo.png"),
+    ]
+    for label, got, want in cases:
+        if (want not in got) if want else got:
+            errors.append(f"hermes_extras {label}: expected {want!r}, got {got[:120]!r}")
+    if ">Install<" in render(base + "## Uninstall\n"):
+        errors.append("hermes_extras: Uninstall heading must not produce an Install link")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--episodes-dir", required=True, type=Path)
@@ -85,6 +126,7 @@ def main() -> int:
     site = args.site_dir.resolve()
     errors: list[str] = []
     check_parsers(errors)
+    check_extras(errors)
     css = (Path(__file__).resolve().parent / "static" / "style.css").read_text(encoding="utf-8")
     for cls in ("speaker-inquisitor", "speaker-scum"):
         if f".{cls}" not in css:
@@ -165,6 +207,16 @@ def main() -> int:
             errors.append("missing full episode archive shortcut")
         if (root / "shorts").is_dir() and "#shorts" not in parser.links:
             errors.append("missing Shorts shortcut")
+        packages = [md for kind in ("pets", "themes") for md in sorted(root.glob(f"{kind}/*/README.md"))]
+        if packages and ('id="extras"' not in index_text or "/#extras" not in parser.links):
+            errors.append("missing Hermes extras section or nav link")
+        for md in packages:
+            folder = md.parent.relative_to(root).as_posix()
+            if f"https://github.com/AI-Data-Slate/episodes/tree/main/{quote(folder)}" not in parser.links:
+                errors.append(f"missing Hermes extra on homepage: {folder}")
+            # check_internal above proves each referenced image exists in the built site.
+            if not any(src.startswith(f"/assets/extras/{quote(folder.replace('/', '-'))}.") for src in parser.imgs):
+                errors.append(f"missing Hermes extra preview on homepage: {folder}")
         uploads = sorted(root.glob("ep[0-9][0-9]-*/README.md"))
         uploads += sorted(root.glob("shorts/*/README.md")) + list(root.glob("trailer/README.md"))
         for md in uploads:

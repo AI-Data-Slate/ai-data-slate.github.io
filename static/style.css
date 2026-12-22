@@ -848,6 +848,8 @@ pre code {
   object-fit: cover;
   display: block;
 }
+/* Hermes extras previews: show the whole picture, never a crop. */
+.sk-extra-thumb img { object-fit: contain; }
 .sk-ep-badge {
   position: absolute;
   top: 8px;
