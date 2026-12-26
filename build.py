@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
+import lens
+
 SITE_URL = "https://ai-data-slate.github.io"
 REPO_URL = "https://github.com/AI-Data-Slate/episodes"
 CHANNEL_URL = "https://www.youtube.com/@AIDataSlate"
@@ -71,10 +73,35 @@ def slug_title(line: str, fallback: str) -> str:
     return line or fallback
 
 
+def split_lens_metadata(text: str) -> tuple[list[str], str]:
+    """Separate ``Slate Lens:`` release metadata from the rest of a README.
+
+    Metadata sits above the first ``##`` heading and outside fenced examples.
+    """
+    values: list[str] = []
+    kept: list[str] = []
+    fence = ""
+    in_header = True
+    for line in text.splitlines():
+        marker = re.match(r"\s*(`{3,}|~{3,})(.*)$", line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+        elif marker:
+            fence = marker[1]
+        elif re.match(r"##+\s", line):
+            in_header = False
+        elif in_header and line.startswith("Slate Lens:"):
+            values.append(line.partition(":")[2].strip())
+            continue
+        kept.append(line)
+    return values, "\n".join(kept)
+
+
 def first_paragraph(text: str) -> str:
     started = False
     lines: list[str] = []
-    for line in text.splitlines():
+    for line in split_lens_metadata(text)[1].splitlines():
         stripped = line.strip()
         if not started:
             if stripped and not stripped.startswith(("#", "Video:", "Published:", "|", "```", "-", "*")):
@@ -533,8 +560,22 @@ def transcript_html(text: str) -> str:
     return "\n".join(out)
 
 
+def lens_link(readme: str) -> str:
+    """One optional canonical episode link, validated against the shipped lesson set."""
+    lines = split_lens_metadata(readme)[0]
+    if not lines:
+        return ""
+    slug = lines[0].removeprefix(f"{SITE_URL}/lens/#")
+    if len(lines) != 1 or slug not in lens.LESSONS or lines[0] != f"{SITE_URL}/lens/#{slug}":
+        raise ValueError(f"Expected one canonical Slate Lens experiment, got {lines!r}")
+    return f'<a href="/lens/#{slug}">Try {esc(lens.LESSONS[slug])}</a>'
+
+
 def post_page(entry: Entry, stats: tuple[int, int, str]) -> str:
     jump_links: list[str] = []
+    experiment = lens_link(entry.readme)  # validates the metadata even before release
+    if experiment and entry.video:
+        jump_links.append(experiment)
     if entry.chapters:
         jump_links.append('<a href="#chapters">Chapters</a>')
     jump_links.append('<a href="#summary">Summary</a>')
@@ -652,14 +693,14 @@ def post_page(entry: Entry, stats: tuple[int, int, str]) -> str:
     )
 
 
-def archive_links(folder: str, video: str, published: str) -> str:
+def archive_links(folder: str, video: str, published: str, readme: str = "") -> str:
     path = quote(folder)
     date = f'<time>{esc(published)}</time>' if published else ''
     return (
         f'<div class="sk-archive-links">{date}'
         f'<a href="{esc(video)}">Watch</a>'
         f'<a href="{REPO_URL}/tree/main/{path}">Notes</a>'
-        f'<a href="{REPO_URL}/blob/main/{path}/transcript.md">Transcript</a></div>'
+        f'<a href="{REPO_URL}/blob/main/{path}/transcript.md">Transcript</a>{lens_link(readme)}</div>'
     )
 
 
@@ -679,7 +720,7 @@ def extra_archive(root: Path) -> str:
             folder = md.parent.relative_to(root).as_posix()
             title = slug_title(text.splitlines()[0], folder)
             published = publication_date(text)
-            links = archive_links(folder, match[1], published)
+            links = archive_links(folder, match[1], published, text)
             card = (f'<article class="sk-ep-card"><div class="sk-ep-body">'
                     f'<h3>{esc(title)}</h3></div>{links}</article>')
             cards.append((published, card))
@@ -760,7 +801,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, ad
                 f'<div class="sk-ep-thumb"><div class="sk-no-video"><strong>Pre-pub</strong></div>'
                 f'<span class="sk-ep-badge">{esc(e.code_tag)}</span></div>'
             )
-        actions = archive_links(e.folder, f"https://youtu.be/{e.video}", e.published) if e.video else ""
+        actions = archive_links(e.folder, f"https://youtu.be/{e.video}", e.published, e.readme) if e.video else ""
         ep_cards.append(
             '<article class="sk-archive-item">'
             f'<a class="sk-ep-card" href="/{esc(e.folder)}/">'
@@ -791,6 +832,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, ad
         <a class="sk-btn" href="/{esc(featured.folder)}/">Open {esc(featured.code_tag)} Slate →</a>
         <a class="sk-btn-ghost" href="#archive">Browse all {len(episodes)} episodes</a>
         {shorts_link}
+        <a class="sk-btn-ghost" href="/lens/#attention">Open Slate Lens</a>
       </div>
     </div>
     {embed(featured.video, featured.title, featured.code_tag + ' LIVE TRANSMISSION')}
@@ -825,6 +867,15 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, ad
 {extras}
 <section class="sk-panel sk-corners" id="labs">
   <div class="sk-sec-head"><h2>Runnable Labs &amp; Receipts</h2><span class="sk-sec-meta">Reproduce the runs locally</span></div>
+  <div class="sk-prose">
+    <h3>Slate Lens · Inside a small transformer</h3>
+    <p>One head gives 42 almost all its attention. Why does the model still get 17 + 42 wrong? Change the inputs, mute a head and replay the training run in your browser.</p>
+    <div class="sk-actions">
+      <a class="sk-btn" href="/lens/#attention">Try the experiment →</a>
+      <a class="sk-btn-ghost" href="/lens/#training">Replay training</a>
+      <a class="sk-btn-ghost" href="/lens/#tokenizer">Build a tokenizer</a>
+    </div>
+  </div>
   <div class="sk-grid">{''.join(lab_cards)}</div>
 </section>
 
@@ -889,6 +940,7 @@ def main() -> None:
         shutil.rmtree(out)
     assets_out = out / "assets"
     shutil.copytree(STATIC_DIR, assets_out)
+    lens.publish(out)
 
     paths = sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
     entries = [parse_entry(p, root) for p in paths if re.match(r"^ep\d{2}-", p.name) or p.name == "cracking-rsa"]
@@ -897,7 +949,7 @@ def main() -> None:
         raise SystemExit("No episode folders found — refusing to publish an empty site")
 
     episodes = [e for e in entries if e.kind == "episode"]
-    lab_count = sum(1 for e in entries if e.kind == "experiment" or e.has_lab)
+    lab_count = 1 + sum(1 for e in entries if e.kind == "experiment" or e.has_lab)  # plus Slate Lens
     latest_tag = episodes[0].code_tag if episodes else "LAB"
     stats = (len(episodes), lab_count, latest_tag)
 

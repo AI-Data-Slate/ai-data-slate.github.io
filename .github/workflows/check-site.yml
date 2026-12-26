@@ -23,7 +23,16 @@ jobs:
           ref: main
           path: episodes
           persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
       - name: Build and test without deploying
         run: |
           python3 build.py --episodes-dir episodes --out _site
           python3 test_build.py --episodes-dir episodes --site-dir _site
+      - name: Test the shipped JavaScript
+        run: |
+          node lens/test_forward.cjs
+          node lens/test_experiments.cjs
+          node lens/test_browser.cjs _site

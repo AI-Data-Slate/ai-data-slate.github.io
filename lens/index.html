@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slate Lens · AI Data Slate</title>
+<meta name="description" content="Inspect a trained transformer in your browser. Change a sum, mute a head and see what changes. Twelve hands-on experiments, no installation.">
+<style>@@STYLE@@</style>
+</head>
+<body><main>
+<header>
+<div class="brand"><svg viewBox="0 0 44 28" fill="none" stroke="#88ffa6" stroke-width="1.6" aria-hidden="true"><path d="M1 15H8L13 4L20 24L24 10L28 18L31 15H43"/><path stroke="#b58b42" d="M3 9V2H10 M34 2H41V9 M41 20V26H34 M3 20V26H10"/></svg><a href="@@HOME@@">AI DATA SLATE</a> / SLATE LENS</div>
+<div id="mode" class="tag">LOCAL MODEL LADDER</div>
+</header>
+<h1 id="title">Inside a small transformer</h1>
+<p class="intro" id="intro">Follow 17 + 42 through a model trained on addition modulo 97.</p>
+<label class="chooser">Experiment <select id="picker" aria-label="Choose an experiment"></select></label>
+<nav class="tabs" id="nav" aria-label="Experiments">@@NAV@@</nav>
+<noscript><p>These experiments need JavaScript to compute and display results in your browser.</p></noscript>
+<section id="app" aria-labelledby="title"></section>
+<footer>
+<details id="film"><summary>Follow the film · four stops</summary>
+<div class="between"><a href="#attention/wrong">275 · Wrong answer</a><a href="#training/winner">550 · First logged win</a><a href="#attention/final">1,500 · Same sum</a><a href="#attention/muted">Mute the first head</a></div></details>
+<div class="between"><a href="@@HOME@@#labs">← More AI Data Slate labs</a>@@DOWNLOAD@@</div>
+<details><summary>What’s running? Model, data and references</summary>
+<p>A 997,440-parameter decoder trained from scratch on ordered sums modulo 97. Integer tokens 0–96 plus <code>+</code> and <code>=</code> give 99 vocabulary entries. Each token gets a 192-coordinate vector. Each of two pre-RMSNorm blocks has four 48-dimensional causal heads with rotary position encoding and a 576-wide SwiGLU. A separate output matrix scores all 99 IDs.</p>
+<p>Seed 42, AdamW, 5,645 training pairs and 3,764 held-out pairs including (17, 42). Other pairs you try may be training examples. This is a model of one task, not a chatbot. Displayed decimals are rounded. With different CPU libraries the training run can differ.</p>
+<p>Inference uses the original FP32 arrays at steps 275 and 1,500 with JavaScript arithmetic. Training and geometry replay measurements. The tokenizer and expert router are separate teaching models. Cache sizing is a calculation, not a hardware measurement. The adapter is trained locally on one example and is not saved.</p>
+<p>Figures use the same arithmetic run as the <a href="https://github.com/AI-Data-Slate/slate-beam">Slate Beam</a> animation. <a href="https://github.com/AI-Data-Slate/ai-data-slate.github.io/tree/main/lens">Inspect the training recipe and tests</a>. For your own models, see <a href="https://github.com/AI-Data-Slate/slate-scope">Slate Scope</a>.</p>
+<p>Teaching references: <a href="https://github.com/ContextLab/llm-geometry">ContextLab</a> · <a href="https://poloclub.github.io/transformer-explainer/">Transformer Explainer</a> · <a href="https://github.com/srinipusuluri/llm_playground">LLM Playground</a>.</p>
+<p>Readings · SHA-256 <span class="formula">@@DIGEST@@</span></p></details>
+</footer></main>
+<script>
+'use strict';
+const log=@@LOG@@,meta=log,encoded=@@WEIGHTS@@;
+@@CODE@@
+</script></body></html>

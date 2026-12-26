@@ -2,7 +2,11 @@
 
 The [AI Data Slate](https://ai-data-slate.github.io/) episode archive, blog and feed.
 
-Source of truth: [`AI-Data-Slate/episodes`](https://github.com/AI-Data-Slate/episodes). This repo holds only the static generator (`build.py`), its sanity test (`test_build.py`), the stylesheet and the Pages workflow. Nothing is duplicated by hand: each `epNN-*` folder in the episodes repo becomes a post with its YouTube embed, chapters, sources, lab links and full transcript.
+Source of truth: [`AI-Data-Slate/episodes`](https://github.com/AI-Data-Slate/episodes). This repo holds the static generator, tests, style, Pages workflow and the Slate Lens interactive lab. Nothing is duplicated by hand: each `epNN-*` folder in the episodes repo becomes a post with its YouTube embed, chapters, sources, lab links and full transcript.
+
+## Slate Lens
+
+[Open the interactive companion](https://ai-data-slate.github.io/lens/#attention) or use its offline download. The generator builds both from `lens/`. No trained arrays are loaded on the homepage; live experiments request only the snapshots they need. See [the lesson map, reproducible training recipe and tests](lens/README.md). A single `Slate Lens: https://ai-data-slate.github.io/lens/#attention` metadata line above the first `##` heading of an archive README links the corresponding video to its experiment. Do not add links to unreleased videos.
 
 ## Build locally
 
