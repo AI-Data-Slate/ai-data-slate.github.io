@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 
 ROUTES = [
@@ -20,8 +21,64 @@ ROUTES = [
 ]
 
 
+def check_metadata(errors: list[str]) -> None:
+    """``Slate Lens:`` is release metadata: never synopsis text, never read from examples."""
+    import build
+
+    # A lesson the homepage does not link by itself.
+    link = "Slate Lens: https://ai-data-slate.github.io/lens/#memory"
+    action = 'href="/lens/#memory"'
+    head = "# Demo\n\nVideo: https://youtu.be/abcdefghijk\n\nPublished: 2026-12-01\n"
+    for readme in [
+        f"{head}\n{link}\n\nThe synopsis.\n",
+        f"{head}{link}\nThe synopsis.\n",
+        f"{head}\nThe synopsis.\n{link}\n",
+    ]:
+        if build.first_paragraph(readme) != "The synopsis.":
+            errors.append(f"Lesson metadata leaked into the description: {readme!r}")
+        if action not in build.lens_link(readme):
+            errors.append(f"Lesson metadata not found: {readme!r}")
+    for fence in ("```", "~~~", "````"):
+        example = f"{fence}text\n```\n{link}-typo\n{fence}\n" if fence == "````" else f"{fence}text\n{link}\n{fence}\n"
+        try:
+            if build.lens_link(f"{head}\n{example}"):
+                errors.append(f"A {fence} example became a lesson link")
+            if action not in build.lens_link(f"{head}{link}\n\n{example}"):
+                errors.append(f"Lesson metadata lost beside a {fence} example")
+        except ValueError:
+            errors.append(f"A {fence} example was validated as metadata")
+    prose = f"{head}\nThe synopsis.\n\n## Related\n\nSlate Lens: our companion lab.\n"
+    try:
+        if build.lens_link(prose) or build.lens_link(f"{head}\n## Related\n\n{link}\n"):
+            errors.append("Text below the release metadata became a lesson link")
+    except ValueError:
+        errors.append("Ordinary section text was validated as metadata")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "ep99-demo"
+        folder.mkdir()
+        for video in ("https://youtu.be/abcdefghijk", ""):
+            (folder / "README.md").write_text(
+                f"# Demo\n\nVideo: {video}\n\n{link}\n\nThe synopsis.\n", encoding="utf-8"
+            )
+            entry = build.parse_entry(folder, Path(tmp))
+            stats = (1, 1, "EP99")
+            if entry.description != "The synopsis.":
+                errors.append(f"Wrong episode description: {entry.description!r}")
+            if "Slate Lens: https" in build.atom_feed([entry]):
+                errors.append("Lesson metadata leaked into the Atom feed")
+            for name, page in [
+                ("episode page", build.post_page(entry, stats)),
+                ("archive card", build.home_page([entry], stats, "")),
+            ]:
+                if (action in page) != bool(video):
+                    errors.append(f"Lesson action on the {name} must follow the video (video={video!r})")
+
+
 def check_lens(site: Path, errors: list[str]) -> None:
     import build
+
+    check_metadata(errors)
 
     link = "Slate Lens: https://ai-data-slate.github.io/lens/#tokenizer"
     if not hasattr(build, "lens_link"):

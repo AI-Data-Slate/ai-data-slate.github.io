@@ -101,6 +101,8 @@ async function draw() {
   }
   // Markup contains constants, numbers and escaped byte labels only.
   app.innerHTML = panels[S.page]();
+  // Set as a property: the HTML parser drops a textarea's leading newline.
+  if ($("sample")) $("sample").value = S.text;
   buttons();
   for (let id of opened) {
     let d = $(id);
@@ -239,13 +241,15 @@ app.addEventListener("input", (event) => {
     return;
   }
   if (x.id === "a" || x.id === "b") {
-    const valid = [$("a"), $("b")].every((el) => el.value !== "" && el.validity.valid);
+    // step="1" tolerates tiny fractions, so check the parsed numbers themselves.
+    const [a, b] = ["a", "b"].map((id) => ($(id).value === "" ? NaN : Number($(id).value)));
+    const valid = [a, b].every((n) => Number.isInteger(n) && n >= 0 && n <= 96);
     $("bad").textContent = valid
       ? ""
       : "Use two whole numbers from 0 to 96. The last valid result is still shown.";
     if (!valid) return;
-    S.a = Number($("a").value);
-    S.b = Number($("b").value);
+    set("a", a);
+    set("b", b);
     const temp = document.createElement("div");
     temp.innerHTML = panels[S.page]();
     const opened = [...app.querySelectorAll("details[open]")].map((d) => d.id);

@@ -73,10 +73,35 @@ def slug_title(line: str, fallback: str) -> str:
     return line or fallback
 
 
+def split_lens_metadata(text: str) -> tuple[list[str], str]:
+    """Separate ``Slate Lens:`` release metadata from the rest of a README.
+
+    Metadata sits above the first ``##`` heading and outside fenced examples.
+    """
+    values: list[str] = []
+    kept: list[str] = []
+    fence = ""
+    in_header = True
+    for line in text.splitlines():
+        marker = re.match(r"\s*(`{3,}|~{3,})(.*)$", line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+        elif marker:
+            fence = marker[1]
+        elif re.match(r"##+\s", line):
+            in_header = False
+        elif in_header and line.startswith("Slate Lens:"):
+            values.append(line.partition(":")[2].strip())
+            continue
+        kept.append(line)
+    return values, "\n".join(kept)
+
+
 def first_paragraph(text: str) -> str:
     started = False
     lines: list[str] = []
-    for line in text.splitlines():
+    for line in split_lens_metadata(text)[1].splitlines():
         stripped = line.strip()
         if not started:
             if stripped and not stripped.startswith(("#", "Video:", "Published:", "|", "```", "-", "*")):
@@ -537,7 +562,7 @@ def transcript_html(text: str) -> str:
 
 def lens_link(readme: str) -> str:
     """One optional canonical episode link, validated against the shipped lesson set."""
-    lines = [line.partition(":")[2].strip() for line in readme.splitlines() if line.startswith("Slate Lens:")]
+    lines = split_lens_metadata(readme)[0]
     if not lines:
         return ""
     slug = lines[0].removeprefix(f"{SITE_URL}/lens/#")
@@ -548,8 +573,8 @@ def lens_link(readme: str) -> str:
 
 def post_page(entry: Entry, stats: tuple[int, int, str]) -> str:
     jump_links: list[str] = []
-    experiment = lens_link(entry.readme)
-    if experiment:
+    experiment = lens_link(entry.readme)  # validates the metadata even before release
+    if experiment and entry.video:
         jump_links.append(experiment)
     if entry.chapters:
         jump_links.append('<a href="#chapters">Chapters</a>')

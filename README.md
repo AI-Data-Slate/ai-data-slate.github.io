@@ -6,7 +6,7 @@ Source of truth: [`AI-Data-Slate/episodes`](https://github.com/AI-Data-Slate/epi
 
 ## Slate Lens
 
-[Open the interactive companion](https://ai-data-slate.github.io/lens/#attention) or use its offline download. The generator builds both from `lens/`. No trained arrays are loaded on the homepage; live experiments request only the snapshots they need. See [the lesson map, reproducible training recipe and tests](lens/README.md). A single `Slate Lens: https://ai-data-slate.github.io/lens/#attention` metadata line in an archive README links the corresponding video to its experiment. Do not add links to unreleased videos.
+[Open the interactive companion](https://ai-data-slate.github.io/lens/#attention) or use its offline download. The generator builds both from `lens/`. No trained arrays are loaded on the homepage; live experiments request only the snapshots they need. See [the lesson map, reproducible training recipe and tests](lens/README.md). A single `Slate Lens: https://ai-data-slate.github.io/lens/#attention` metadata line above the first `##` heading of an archive README links the corresponding video to its experiment. Do not add links to unreleased videos.
 
 ## Build locally
 

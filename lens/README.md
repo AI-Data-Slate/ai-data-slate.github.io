@@ -4,7 +4,7 @@ An instrument for teaching how a decoder works. The [web edition](https://ai-dat
 
 ## Link a lesson
 
-Use the full URL in the video description. In the matching archive README, put one standalone `Slate Lens:` line with the same canonical URL after the release metadata. The site puts a matching action on the archive card and on the episode itself. Use one of the twelve named fragments, not a timestamp or an arbitrary address. Pages validates the lesson name during the build.
+Use the full URL in the video description. In the matching archive README, put one standalone `Slate Lens:` line with the same canonical URL with the release metadata, above the first `##` heading. Lines inside fenced examples or further down are ordinary text, and the line never becomes part of the synopsis. Once the release has a video, the site puts a matching action on the archive card and on the episode itself. Use one of the twelve named fragments, not a timestamp or an arbitrary address. Pages validates the lesson name during the build.
 
 ```text
 Slate Lens: https://ai-data-slate.github.io/lens/#attention
@@ -36,6 +36,13 @@ Run the checks from the repository root with Node 20+:
 ```sh
 node lens/test_forward.cjs
 node lens/test_experiments.cjs
+```
+
+The browser regression covers offline startup, on-demand checkpoint loading, number entry and the tokenizer editor. It needs Node 22+ and Chrome or Chromium (set `CHROME` to pick one), and runs against a built site:
+
+```sh
+python3 build.py --episodes-dir ../episodes --out _site
+node lens/test_browser.cjs _site
 ```
 
 Each PyTorch reference row is `[a, b, mutedHead, winningID, probabilityOfTarget, firstHeadAttentionFromEqualsToSecondOperand]`. Heads in the file are zero-based, `-1` is intact. There are six inputs × nine settings × two snapshots. The UI numbers heads and blocks from one. Tests also check mask zeros and that each row sums to one.
