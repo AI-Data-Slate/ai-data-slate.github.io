@@ -133,6 +133,8 @@ def main() -> int:
     root = args.episodes_dir.resolve()
     site = args.site_dir.resolve()
     errors: list[str] = []
+    from test_lens import check_lens
+    check_lens(site, errors)
     check_parsers(errors)
     check_extras(errors)
     css = (Path(__file__).resolve().parent / "static" / "style.css").read_text(encoding="utf-8")
