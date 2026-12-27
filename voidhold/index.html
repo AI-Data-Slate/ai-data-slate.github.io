@@ -1584,6 +1584,36 @@ dialog:has(.salt-doc) button.ib{height:44px;width:44px}
 }
 .salt .opening-hit{position:absolute;inset:1px auto auto 1px;min-width:20px;text-align:center;background:#270c09f2;color:#ffba9d;box-shadow:0 1px 3px #000b;border:1px solid currentColor;font:750 12px/1.12 var(--mono);padding-inline:2px;pointer-events:none}
 .salt .wing.rival .opening-hit{color:#bffadc;background:#03261eee}
+/* A review includes a line per impact, even when a second gun retargets.
+   Preserve both buttons; on a shallow map the manifest already lists plans. */
+.salt .dispatch51 .report-hit{display:block;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.32}
+.salt .dispatch51 .first-move{display:block}
+.salt .dispatch51 .report-hit[data-side="1"]{color:var(--foe)}
+.salt .dispatch51 .report-hit[data-side="0"]{color:var(--me)}
+.salt .dispatch51 section{min-width:0}
+@media(max-width:599px){
+ .salt .dispatch51 section{border-left-width:2px;padding-left:7px}
+ .salt .dispatch51 small{line-height:1.22}
+ .salt .dispatch51 .report-hit{line-height:1.2}
+ .salt .dispatch51 .first-move{display:inline}
+ .salt .dispatch51 .first-move:not(:has(+.report-hit))::after{content:' · '}
+}
+@media(max-width:599px) and (max-height:640px){
+ .salt .war-dock.confirming{padding:6px 8px}
+ .salt .dispatch51 h2{display:inline;font-size:16px;margin-right:7px}
+ .salt .dispatch51>div{margin:6px 0;gap:6px}
+ .salt .dispatch51>span{font-size:12px}
+ .salt .dispatch51 small{font:500 12px/1.21 system-ui}
+ .salt .dispatch51 .report-hit{line-height:1.22}
+}
+@media(min-width:600px) and (max-height:445px){
+ .salt .dispatch51 small,.salt .dispatch51 .report-hit{line-height:1.16}
+ .salt.checking .dispatch51 .first-move{white-space:normal}
+}
+@container saltmap (height<164px) and (width<600px){
+ .salt.checking .landmark .local-plan{display:none}
+ .salt.checking .landmark{--strip-centre:clamp(65px,calc(50% + 9px),calc(100% - 34px))}
+}
 
 </style>
 <style>
@@ -3054,7 +3084,10 @@ function survey(op,o,i){
  const f=op.fields[i];if(f.result)return null;
  const cmd=signalFor(op,o,i),after=opening(f,cmd);
  const hits=after.log.slice(f.log.length).filter(e=>e.kind==='battery');
- return {...cmd,raid:raidDue(f),initiative:initiativeFor(f),hits,loss:[0,1].map(side=>strength(f,side)-strength(after,side)),text:after.log.findLast(e=>e.kind==='signal').text};
+ // Priority and the first legal command can differ. Opening fire can
+ // eliminate a side, or settle() can skip an empty charge/order window.
+ const firstActor=after.result||after.turn!==op.day?null:after.actor;
+ return {...cmd,raid:raidDue(f),initiative:initiativeFor(f),firstActor,endedBy:after.result?.reason??null,hits,loss:[0,1].map(side=>strength(f,side)-strength(after,side)),text:after.log.findLast(e=>e.kind==='signal').text};
 }
 function command(f,plan,sheet){
  if(f.actor)return pilot(f);
@@ -3104,6 +3137,7 @@ function restoreFront(raw){
  const op=orders.reduce(advanceFront,mobilise(code,enemy,seed,format));
  need(archive(op)===raw,'Incompatible front record');return op;
 }
+
 return {crossings,sectors,assaultFleet,mobilise,directives,available,ordersFor,sectorOwner,fieldAtContact,survey,advanceFront,frontSlot,archive,restoreFront};
 })();
 // src/fleet-art.mjs
@@ -3287,7 +3321,6 @@ const {insignia}=__m13;
 const {sigil,icon}=__m11;
 const {factions,groupsValue}=__m1;
 const {formationData}=__m9;
-const {raidDue,initiativeFor}=__m6;
 
 const crest=(code)=>`<span class="arms" style="color:${factions[code].tone}">${sigil(code)}</span>`;
 const named=(op,i)=>i===0?'You':i===1?'Enemy':'Open';
@@ -3295,7 +3328,10 @@ const prefix=(k)=>k==='strike'?'Strike':k==='screen'?'Screen':'Rest';
 const player=(a)=>a==null?'open':a===0?'ally':'rival';
 const sectorsWon=(op,i)=>op.fields.filter(s=>s.result&&sectorOwner(s)===i).length;
 const token=(action,label,value,active,disabled=false)=>`<button data-action="${action}" data-value="${value}" aria-pressed="${active}" ${disabled?'disabled':''}>${label}</button>`;
-const firstMove=s=>initiativeFor(s)?'Enemy first':'You first';
+function firstMove(opening){
+ if(opening.firstActor==null)return opening.endedBy==='Barrage'?'Barrage ends front':'No first order';
+ return opening.firstActor?'Enemy first':'You first';
+}
 const headcount=(s,side)=>s.units.filter(u=>u.side===side).length;
 function battalion(f,side){
  const units=f.units.filter(u=>u.side===side);
@@ -3305,16 +3341,16 @@ function control(s){
  const diff=s.obj.reduce((v,o)=>v+(o.owner===0?1:o.owner===1?-1:0),0);
  return s.result?(sectorOwner(s)?62:38):50-3.5*diff;
 }
-function terrain(op,order,chosen){
+function terrain(op,order,chosen,openings){
  const ys=op.fields.map(control);
  const track=ys.map((y,i)=>`L${100+200*i} ${y}`).join(' ');
  const path=`M0 ${ys[0]+3} ${track} L600 ${ys[2]-2}`;
  const nodes=op.fields.map((s,i)=>{
   const ownership=sectorOwner(s),selected=chosen===i,won=s.result!=null;
   const air=op.winner==null&&order.station===i;
-  const raid=!won&&op.winner==null&&raidDue(s),guarded=raid&&air&&order.sortie==='screen';
+  const raid=openings[i]?.raid,guarded=raid&&air&&order.sortie==='screen';
   const warning=raid?`<span class="raid-mark${guarded?' repelled':''}">${guarded?'Blocked':'Raid'}</span>`:'';
-  const extra=op.format===2&&!won&&op.winner==null?`. ${firstMove(s)}${raid?guarded?'. Screen blocks raid':'. Enemy raid, up to 2 wounds':''}`:'';
+  const extra=op.format===2&&!won&&op.winner==null?`. ${firstMove(openings[i])}${raid?guarded?'. Screen blocks raid':'. Enemy raid, up to 2 wounds':''}`:'';
   const [a,b]=s.points,us=live(s,0).length,them=live(s,1).length;
   const label=`${sectors[i].name}, ${us} of ${headcount(s,0)} ours against ${them} of ${headcount(s,1)} enemy. ${a} to ${b} VP. A: ${named(op,s.obj[0].owner)}. C: ${named(op,s.obj[2].owner)}. ${won?'Winner':'Battery B'}: ${named(op,ownership)}. ${won?'':directives[order.plans[i]]}${air?', '+prefix(order.sortie):''}`;
   const tag=won?(ownership===0?'Secured':'Lost'):op.winner!=null?'Ceasefire':directives[order.plans[i]];
@@ -3371,17 +3407,25 @@ function actionLine(f){
  if(!our&&!their)return (gone||change+'.')+' No points yet.';
  return `${gone||change+'.'} You +${our} · Enemy +${their} VP`;
 }
-function forecast(event){
+function forecast(event,field=null){
  if(!event)return 'Front decided.';
  if(!event.links.length&&!event.sortie&&!event.raid)return 'No incoming fire.';
  const blocked=event.sortie==='screen'?event.links.filter(l=>l.side):[];
- const report=event.hits.map(e=>`${e.fromFront==null?(e.side?'Raid':'Strike'):sectors[e.fromFront].name+' guns'}: ${e.side?'you':'enemy'}\u00a0−${e.loss}`);
+ // The compact dock has wound badges on each recipient. In Review those
+ // portraits are no longer visible, so name the exact unit on every volley.
+ const report=event.hits.map(e=>{
+  const source=e.fromFront==null?(e.side?'Raid':'Strike'):sectors[e.fromFront].name+' guns';
+  const side=e.side?(field?'your':'you'):'enemy';
+  const name=field?' '+field.units[e.to].name:'';
+  const line=`${source}: ${side}${name}\u00a0−${e.loss}`;
+  return field?`<span class="report-hit" data-side="${e.side}">${esc(line)}</span>`:line;
+ });
  if(event.sortie==='screen'){
   const stops=blocked.map(l=>sectors[l.from].name+' blocked');
   if(event.raid)stops.unshift('Raid blocked');
   report.unshift(stops.join(' · ')||'Screen: cover');
  }
- return report.join(' · ');
+ return report.join(field?'':' · ');
 }
 function rolls(s,opening){
  // A follow-up volley can pick a different target after a kill. Aggregate
@@ -3400,12 +3444,16 @@ function rolls(s,opening){
   return `<div class="wing ${player(side)}"><span>${side?'Enemy':'You'} <span class="unit-label">· </span>${n}/${list.length}</span><div>${cards.join('')}</div></div>`;
  }).join('');
 }
-function summary(op,orders){
+function summary(op,orders,openings){
  return `<div class="dispatch51"><h2>Send turn ${op.day}?</h2><span>Opening wounds · ${orders.station==null?'wing resting':prefix(orders.sortie)+' at '+sectors[orders.station].name}</span>
- <div>${op.fields.map((f,i)=>`<section><strong>${sectors[i].name}</strong><b>${f.result?'Closed':directives[orders.plans[i]]}</b><small>${op.format===2&&!f.result?`<span class="first-move" aria-label="${firstMove(f)} · initiative">${firstMove(f)}</span> · `:''}${forecast(survey(op,orders,i))}</small></section>`).join('')}</div>
+ <div>${op.fields.map((f,i)=>{
+  const event=openings[i];
+  const priority=op.format===2&&event?`<span class="first-move" aria-label="${firstMove(event)} · after opening fire and initiative skips">${firstMove(event)}</span> `:'';
+  return `<section data-report="${i}"><strong>${sectors[i].name}</strong><b>${f.result?'Closed':directives[orders.plans[i]]}</b><small>${priority}${forecast(event,f)}</small></section>`;
+ }).join('')}</div>
  <footer><span>All active fronts resolve together.</span>${button('war-edit','Edit')}${button('war-commit','Send turn '+op.day,'','primary')}</footer></div>`;
 }
-function dock(v){
+function dock(v,preview){
  const {op,orders,chosen:i}=v.war,f=op.fields[i],finished=op.winner!=null,closed=f.result!=null;
  const selected=sectors[i],last=actionLine(f),eligible=available(op).includes(i),target=orders.station;
  const first=!op.history.length;
@@ -3419,23 +3467,24 @@ function dock(v){
  const tally=finished?sectorsWon(op,op.winner):0;
  const linked=op.fields.some((s,j)=>Math.abs(i-j)===1&&!s.result);
  const ending=op.fields.some(s=>!s.result)?`Unfinished front halted on turn ${op.day}.`:op.winner?'Passage denied.':'The convoy crosses.';
- const preview=finished||closed?null:survey(op,orders,i);
  const status=finished?`${op.winner?'Enemy':'You'} won ${tally===3?'all three':'two'} fronts. ${ending}`:closed?(linked?'Guns still fire into adjacent fronts.':'No open neighbour in gun range.'):forecast(preview);
  return `<div class="desk-title"><h2>${selected.name}</h2><span>${esc(connections)}</span><strong>${esc(guidance)}</strong></div>
  <div class="muster-row">${rolls(f,preview)}<div class="observers">${button('war-intel','Compare','','',f.units.filter(u=>u.hp>0).length<2)}${button('war-film','Replay','','',!f.rev)}</div></div>
  <div class="directives" role="group" aria-label="Orders · ${selected.name}">${finished||closed?`<div class="taken"><b>${selected.name}</b> · ${closed?sectorOwner(f)?'Lost':'Secured':'Ceasefire'}</div>`:`<div class="maneuver">${plans}</div><div class="ordnance">${eligible?sorties:'<span class="resting">Refuelling here</span>'}</div>`}</div>
- <div class="send-wave"><div role="status">${finished?'':`<b>${liveShot}</b>`}<span>${finished||closed?'':'<span class="salvo-key">'+esc(selected.name)+' · '+(op.format===2?firstMove(f):'wounds')+'</span>'}${esc(status)}</span></div>${finished?button('war-restart','New operation','','primary'):button('war-review','Review orders','','primary')}</div>`;
+ <div class="send-wave"><div role="status">${finished?'':`<b>${liveShot}</b>`}<span>${finished||closed?'':'<span class="salvo-key">'+esc(selected.name)+' · '+(op.format===2?firstMove(preview):'wounds')+'</span>'}${esc(status)}</span></div>${finished?button('war-restart','New operation','','primary'):button('war-review','Review orders','','primary')}</div>`;
 }
 function panoramaView(v){
  const {op,orders,chosen,review,warning}=v.war,done=op.winner!=null;
+ // One resolved opening per active front for the map, dock and manifest.
+ const openings=op.fields.map((_,i)=>done?null:survey(op,orders,i));
  const you=sectorsWon(op,0),them=sectorsWon(op,1);
  const heading=done?(op.winner?'Defeat':'Victory')+' '+you+'–'+them:'Turn '+op.day+' / 5';
  const fleet=crest(op.code)+`<span>${factions[op.code].name}</span><small>vs</small>`+crest(op.enemy)+`<span>${factions[op.enemy].name}</span><small class="pick-crossing">Fleets ▾</small>`;
  return `<main class="theatre salt ${done?(op.winner?'finished defeat':'finished victory'):''} ${review?'checking':''}" data-turn="${op.day}">
   <header class="salt-head">${ib('home','back','Return to title')}<h1>Saltwake <small>Warfront</small></h1><div class="mandate" role="status"><b>${heading}</b><span>${done?'Fronts won · T'+op.day:'Win two fronts'}</span></div>
   ${button('war-muster',fleet,'','banners',false,'Choose a crossing, fleets and seed')}${ib('war-help','help','How to command the front')}${ib('menu','menu','Command deck')}</header>
-  ${terrain(op,orders,chosen)}
-  <section class="war-dock ${review?'confirming':''}" aria-label="Theatre command">${review?summary(op,orders):dock(v)}</section>
+  ${terrain(op,orders,chosen,openings)}
+  <section class="war-dock ${review?'confirming':''}" aria-label="Theatre command">${review?summary(op,orders,openings):dock(v,openings[chosen])}</section>
   ${warning?`<span role="alert" class="war-warning">${esc(warning)}</span>`:''}
  </main>`;
 }
@@ -3459,7 +3508,7 @@ function warGuide(op){
  <p><b>Take B to fire on neighbouring fronts.</b> Each battery fires 2 wounds at the enemy formation closest to that front’s B at the start of the next turn. Taking the Span’s B hits both flanks. Dashed arcs are salvos, not movement. A completed front lends its guns to its winner while a neighbouring front is still fighting.</p>
  ${op.format===2?`<h3>Incoming raids</h3>
  <p>The red <b>Raid</b> marker shows where the defenders will hit the formation closest to B for up to 2 wounds. It moves one front to the right each turn, then wraps to the pass. A closed front wastes their flight. <b>Screen</b> turns the marker green and stops the raid as well as hostile batteries. Strike fires first, then the raid, then linked guns.</p>
- <p>Both columns land in line. The seed sets their positions and who moves first on each front. Initiative alternates after that. Review shows who goes first after the opening fire.</p>
+ <p>Both columns land in line. The seed sets positions and starting initiative. Initiative alternates, but a side with no eligible orders can be skipped. Review names the target of each volley and shows who can issue the first command, or if the barrage ends the front.</p>
  <h3>Saltwake equipment</h3><p>Only in Warfront, the Brood, Riftwake and Duskborn carry Ablative (save on 5+ or better) plus Deadeye (re-roll the first shooting miss) or, for melee-only formations, Breach team (+1 melee penetration). This applies on either side. Check individual loadouts in Compare.</p>`:'<p><b>Classic operation.</b> Your original deployment, guns and turn order stay in effect through the last turn. New operations use the revised rules.</p>'}
  <h3>One turn, one sortie</h3><p>Choose any front. <b>Spread</b> splits the line across the flags. <b>Mass on B</b> concentrates it at the battery. <b>Hold &amp; fire</b> stays in place and refuses charges of your own. Captains choose targets, spend command points and rally their formations.</p>
  <p>Assign <b>Strike</b> for 4 wounds on the nearest enemy to B, or <b>Screen</b> to block hostile batteries and grant cover here for one turn. Tap an active sortie again to rest. The wing cannot return to the same front on consecutive turns.</p>
@@ -3477,6 +3526,7 @@ function warRoster(op){
  <label>Seed · 1–4294967295<input id="salt-seed" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="${op.seed}"></label>
  <div class="salt-apply">${button('war-change',op.history.length?'Set up replacement':'Deploy fleets','','primary')}${button('war-random','New seed')}</div><p class="salt-error" role="alert"></p></details></div>`;
 }
+
 return {panoramaView,forceList,frontFiles,warGuide,warRoster};
 })();
 // src/reach.mjs
@@ -5928,7 +5978,8 @@ function motionPainter(canvas,image,key){
 // hiding, changing page, switching to the wide shot or reducing motion tears
 // down the sole active loop, including any as-yet undecoded image.
 function motionDeck(dialog){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const preference=matchMedia('(prefers-reduced-motion: reduce)');
+ let reduced=preference.matches;
  let current=null;
  function stop(){
   if(!current)return;
@@ -5937,11 +5988,11 @@ function motionDeck(dialog){
  }
  function sync(){
   stop();const control=dialog.querySelector('[data-guide=motion]');if(!control)return;
-  control.disabled=reduced.matches;control.textContent=reduced.matches?'Motion reduced':'▶ Animate';
+  control.disabled=reduced;control.textContent=reduced?'Motion reduced':'▶ Animate';
  }
  async function toggle(key,button){
   if(current){stop();return;}
-  if(!hasMotion(key)||document.hidden||reduced.matches)return;
+  if(!hasMotion(key)||document.hidden||reduced)return;
   const canvas=document.createElement('canvas'),box=dialog.querySelector('.guide-print');
   const run=current={id:0,button,canvas};button.textContent='■ Still';button.setAttribute('aria-pressed','true');
   try{
@@ -5955,7 +6006,7 @@ function motionDeck(dialog){
    const start=performance.now();let shown=0;
    function tick(ms){
     if(current!==run)return;
-    if(!canvas.isConnected||!dialog.open||document.hidden||reduced.matches){stop();return;}
+    if(!canvas.isConnected||!dialog.open||document.hidden||reduced){stop();return;}
     const frame=Math.floor((ms-start)/50);
     if(frame>shown){draw(frame*50/loopTime);shown=frame;}
     run.id=requestAnimationFrame(tick);
@@ -5965,7 +6016,9 @@ function motionDeck(dialog){
    if(current===run){stop();button.disabled=true;button.textContent='Still only';}
   }
  }
- reduced.addEventListener('change',sync);
+ // The media event owns both the visual and the control state. A frame
+ // must not independently stop the canvas while leaving Animate enabled.
+ preference.addEventListener('change',event=>{reduced=event.matches;sync();});
  // A close event is queued, not synchronous. A newly opened folio already
  // stopped the prior session in render(); do not stop its new animation.
  dialog.addEventListener('close',()=>{if(!dialog.open)stop();});

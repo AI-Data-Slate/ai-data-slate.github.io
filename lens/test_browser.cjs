@@ -280,13 +280,48 @@ async function skirmish(page) {
   const moving = '#guide [data-guide="motion"]';
   const canvas = 'document.querySelector("#guide .guide-print canvas")';
   assert.equal(await page.evaluate(`!!${canvas}`), false, "motion starts off");
-  if (await page.evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches')) {
-    assert.equal(await page.evaluate(`document.querySelector('${moving}').disabled`), true);
-  } else {
-    await click(page, moving);
+  const motion = (value) => page.send("Emulation.setEmulatedMedia", {
+    features: value ? [{ name: "prefers-reduced-motion", value }] : [],
+  });
+  const sample = `(() => {
+    const c = ${canvas};
+    if (!c) return null;
+    const d = c.getContext("2d").getImageData(125, 101, 144, 108).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 19) n = (31 * n + d[i]) >>> 0;
+    return n;
+  })()`;
+  const expectMotion = async () => {
     await page.waitFor(`${canvas}?.width === 384`, "living portrait");
+    const start = await page.evaluate(sample);
+    assert.notEqual(start, null);
+    await page.waitFor(`!!${canvas} && ${sample} !== ${start}`, "new portrait pixels");
+  };
+  try {
+    await motion("no-preference");
+    await page.waitFor(`!document.querySelector('${moving}').disabled`, "motion enabled");
+    await click(page, moving);
+    await expectMotion();
+    // The close event is queued: open a fresh study before the old event arrives.
+    await page.evaluate(`(() => {
+      document.querySelector('#guide [data-guide="close"]').click();
+      document.querySelector('.file-hero .open-print').click();
+      document.querySelector('${moving}').click();
+    })()`);
+    await expectMotion();
+    await motion("reduce");
+    await page.waitFor(`document.querySelector('${moving}').disabled && !${canvas}`, "reduced motion restores still");
+    await click(page, moving);
+    assert.equal(await page.evaluate(`!!${canvas}`), false);
+    await motion("no-preference");
+    await page.waitFor(`!document.querySelector('${moving}').disabled`, "motion available again");
+    assert.equal(await page.evaluate(`!!${canvas}`), false, "do not autoplay");
+    await click(page, moving);
+    await expectMotion();
     await click(page, moving);
     assert.equal(await page.evaluate(`!!${canvas}`), false, "stop restores the original");
+  } finally {
+    await motion(null);
   }
   await click(page, '#guide [data-guide="switch"]');
   assert.equal(await page.evaluate('!!document.querySelector("#guide .guide-print .battle-print")'), true);
@@ -447,6 +482,43 @@ async function warfront(page) {
   await page.waitFor(`!!document.querySelector('.salt[data-turn="2"]')`, "restored operation");
   assert.equal(await page.evaluate(archive), stamp, "resume the resolved turn");
   assert.equal(await page.evaluate(saveExpr), story, "the original campaign must be untouched");
+  // An untouched First light route exercises a kill, retargeted guns,
+  // skipped initiative and an opening which ends before the first order.
+  await play("war-muster");
+  await play("war-scenario", "0");
+  await play("confirm");
+  for (let t = 1; t <= 5; t++) {
+    const before = await page.evaluate(archive);
+    if (t === 3 || t === 5) {
+      await play("war-choose", "2");
+      const label = t === 3 ? "You first" : "Barrage ends front";
+      assert.ok((await page.evaluate('document.querySelector(".salvo-key").innerText')).includes(label));
+      assert.ok((await page.evaluate('document.querySelectorAll(".landmark")[2].getAttribute("aria-label")')).includes(label));
+    }
+    await play("war-review");
+    const lines = await page.evaluate('Array.from(document.querySelectorAll(".dispatch51 section"), s => s.innerText)');
+    assert.equal(lines.length, 3);
+    if (t === 1) {
+      assert.match(lines[1], /Strike: enemy Renders\s*−4/);
+      assert.match(lines[1], /Raid: your Breacher\s*−2/);
+    }
+    if (t === 3) {
+      assert.match(lines[1], /Strike: enemy Renders\s*−1/);
+      assert.match(lines[1], /Rime Pass guns: enemy Scythe Runners\s*−2/);
+      assert.match(lines[1], /Cinderworks guns: enemy Scythe Runners\s*−2/);
+      assert.match(lines[2], /You first/);
+      assert.doesNotMatch(lines[2], /Enemy first/);
+    }
+    if (t === 5) {
+      assert.match(lines[2], /Barrage ends front/);
+      assert.doesNotMatch(lines[2], / first/);
+    }
+    assert.equal(await page.evaluate(archive), before);
+    await play("war-commit");
+    assert.equal(JSON.parse(await page.evaluate(archive)).orders.length, t);
+  }
+  assert.equal(JSON.parse(await page.evaluate(archive)).stamp[2][5].reason, "Barrage");
+  assert.equal(await page.evaluate(saveExpr), story, "crossing exercises must leave the convoy intact");
 }
 
 // The Pyre Tank and its friendly screen leave a very narrow approach beside a
