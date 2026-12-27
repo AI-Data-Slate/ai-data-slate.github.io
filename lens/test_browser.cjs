@@ -320,6 +320,16 @@ async function skirmish(page) {
     await expectMotion();
     await click(page, moving);
     assert.equal(await page.evaluate(`!!${canvas}`), false, "stop restores the original");
+    await click(page, '#guide [data-guide="close"]');
+    await click(page, '.file-hero .chief-print');
+    assert.equal(await page.evaluate(guidePrint), "sl_captain");
+    assert.equal(await page.evaluate(`!!${canvas}`), false, "officer starts still");
+    assert.equal(await page.evaluate(`!!document.querySelector('${moving}')`), true, "officer can play");
+    await click(page, moving);
+    await expectMotion();
+    await click(page, '#guide [data-guide="close"]');
+    await click(page, '.file-hero .open-print');
+    assert.equal(await page.evaluate(`!!${canvas}`), false, "officer loop ended");
   } finally {
     await motion(null);
   }
@@ -518,6 +528,41 @@ async function warfront(page) {
     assert.equal(JSON.parse(await page.evaluate(archive)).orders.length, t);
   }
   assert.equal(JSON.parse(await page.evaluate(archive)).stamp[2][5].reason, "Barrage");
+  // Rehearse the other wing order at the bridge. A different result and
+  // a watchable trial film must not change either real save.
+  const signed = await page.evaluate(archive);
+  await play("war-study");
+  await click(page, '.second [data-study="wing"][data-n="1"][data-choice="screen"]');
+  const scores = await page.evaluate('document.querySelector(".alt-score").innerText');
+  assert.match(scores, /Victory 2–1/i);
+  assert.match(scores, /Victory 3–0/i);
+  await click(page, '.alt-result [data-study="film"][data-n="1"]');
+  await page.waitFor('Number(document.querySelector("#seek")?.max) > 2', "trial replay");
+  assert.match(await page.evaluate('document.getElementById("trial-title").textContent'), /Trial/);
+  await play("rewind");
+  assert.equal(await page.evaluate('document.getElementById("seek").value'), "0");
+  await play("last-frame");
+  assert.ok(await page.evaluate('document.getElementById("seek").matches(":enabled") && '
+    + 'document.getElementById("seek").value === document.getElementById("seek").max'));
+  await click(page, 'button[aria-label="Return to comparison"]');
+  await page.waitFor('!document.getElementById("trial-title")', "return to comparison");
+  await click(page, '.alt-result [data-action="close"]');
+  assert.equal(await page.evaluate(archive), signed, "keep the real ending");
+  // Same scenario, stronger raids only if requested. A screen still works.
+  await play("war-muster");
+  await page.evaluate('document.getElementById("salt-rule").value = "counterfire"');
+  await play("war-scenario", "0");
+  assert.equal(await page.evaluate(archive), signed, "confirmation still pending");
+  await play("confirm");
+  assert.equal(await page.evaluate('document.querySelector(".raid-mark").textContent'), "Raid 4");
+  await play("war-review");
+  assert.match(await page.evaluate('document.querySelector(".dispatch51").textContent'), /Raid: your Breacher\s*−4/);
+  await play("war-edit");
+  await play("war-station", "screen");
+  await play("war-review");
+  assert.match(await page.evaluate('document.querySelector(".dispatch51").textContent'), /Raid blocked/);
+  await play("war-commit");
+  assert.equal(JSON.parse(await page.evaluate(archive)).counterfire, true);
   assert.equal(await page.evaluate(saveExpr), story, "crossing exercises must leave the convoy intact");
 }
 
