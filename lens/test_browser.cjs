@@ -57,12 +57,15 @@ function launch(profile) {
     `--user-data-dir=${profile}`,
     "about:blank",
   ]);
+  // "exit" can precede the last profile writes from Chrome's children. Arm
+  // "close" at spawn time so even an early browser exit is accounted for.
+  const closed = new Promise((done) => child.once("close", done));
   return new Promise((done, fail) => {
     let log = "";
     child.stderr.on("data", (chunk) => {
       log += chunk;
       const match = /DevTools listening on (ws:\S+)/.exec(log);
-      if (match) done({ child, url: match[1] });
+      if (match) done({ child, closed, url: match[1] });
     });
     child.on("exit", () => fail(Error("Chrome exited early:\n" + log)));
   });
@@ -132,7 +135,13 @@ async function connect(url) {
     await evaluate(`location.hash = "${slug}"`);
     await ready(slug);
   };
-  return { send, evaluate, waitFor, open, show, ready, requests, exceptions, close: () => socket.close() };
+  // Browser.close belongs to the browser connection, not the page session.
+  // Chrome may close CDP without replying. The child close event is authoritative.
+  const close = () => {
+    session = undefined;
+    void send("Browser.close").catch(() => socket.close());
+  };
+  return { send, evaluate, waitFor, open, show, ready, requests, exceptions, close };
 }
 
 const snapshots = (page) =>
@@ -243,8 +252,9 @@ async function main() {
   const address = `http://127.0.0.1:${server.address().port}/lens/index.html`;
   const chrome = await launch(profile);
   const failures = [];
+  let page;
   try {
-    const page = await connect(chrome.url);
+    page = await connect(chrome.url);
     for (const test of [offlineStartup, lazyCheckpoints, operands, tokenizerNewlines, voidhold]) {
       page.exceptions.length = 0;
       try {
@@ -256,14 +266,17 @@ async function main() {
         console.error("FAIL", test.name, "-", error.message);
       }
     }
-    page.close();
   } finally {
-    chrome.child.removeAllListeners("exit");
-    const gone = new Promise((done) => chrome.child.once("exit", done));
-    chrome.child.kill();
-    await gone;
-    server.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+    const fallback = setTimeout(() => chrome.child.kill(), 5000);
+    try {
+      if (page) page.close();
+      else chrome.child.kill();
+      await chrome.closed;
+    } finally {
+      clearTimeout(fallback);
+      server.close();
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
   }
   if (failures.length) process.exitCode = 1;
 }
