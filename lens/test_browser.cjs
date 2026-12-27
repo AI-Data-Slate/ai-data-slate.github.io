@@ -267,7 +267,31 @@ async function skirmish(page) {
   };
   await play("skirmish");
   await play("compare");
-  assert.equal(await page.evaluate('document.querySelectorAll(".file-hero .unit-paint").length'), 2);
+  // Two primary portraits plus a separate badge for the attached officer.
+  const prints = '.file-hero .open-print .unit-paint';
+  const pair = await page.evaluate(`Array.from(document.querySelectorAll("${prints}"), n => n.dataset.print)`);
+  assert.deepEqual(pair, ["sl_tactical", "xb_drones"]);
+  const guidePrint = 'document.querySelector("#guide[open] .guide-print .unit-paint")?.dataset.print';
+  await click(page, '.file-hero .chief-print');
+  assert.equal(await page.evaluate(guidePrint), "sl_captain");
+  await click(page, '#guide [data-guide="close"]');
+  await click(page, '.file-hero .open-print');
+  assert.equal(await page.evaluate(guidePrint), pair[0]);
+  const moving = '#guide [data-guide="motion"]';
+  const canvas = 'document.querySelector("#guide .guide-print canvas")';
+  assert.equal(await page.evaluate(`!!${canvas}`), false, "motion starts off");
+  if (await page.evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches')) {
+    assert.equal(await page.evaluate(`document.querySelector('${moving}').disabled`), true);
+  } else {
+    await click(page, moving);
+    await page.waitFor(`${canvas}?.width === 384`, "living portrait");
+    await click(page, moving);
+    assert.equal(await page.evaluate(`!!${canvas}`), false, "stop restores the original");
+  }
+  await click(page, '#guide [data-guide="switch"]');
+  assert.equal(await page.evaluate('!!document.querySelector("#guide .guide-print .battle-print")'), true);
+  await click(page, '#guide [data-guide="close"]');
+  assert.deepEqual(await page.evaluate(`Array.from(document.querySelectorAll("#modal[open] ${prints}"), n => n.dataset.print)`), pair);
   await click(page, 'dialog [data-action="close"]');
   await play("launch");
   await play("deploy-plan", "spear");
@@ -390,6 +414,15 @@ async function warfront(page) {
   await play("home");
   await play("warfront");
   assert.equal(await page.evaluate('document.querySelectorAll(".landmark").length'), 3);
+  // Seed 301 starts with a raid on the bridge. Inspecting either opening
+  // must not consume the turn or replace a campaign.
+  assert.equal(await page.evaluate('document.querySelector(".landmark:has(.raid-mark)").dataset.value'), "1");
+  await play("war-choose", "1");
+  await play("war-station", "screen");
+  await play("war-review");
+  assert.match(await page.evaluate('document.querySelector(".dispatch51").textContent'), /Raid blocked/);
+  assert.equal(await page.evaluate(archive), null);
+  await play("war-edit");
   await play("war-choose", "2");
   await play("war-plan", "centre");
   await play("war-station", "screen");
@@ -397,7 +430,8 @@ async function warfront(page) {
   assert.equal(await page.evaluate(archive), null, "preview only");
   await play("war-commit");
   const stamp = await page.evaluate(archive);
-  const {orders} = JSON.parse(stamp);
+  const {orders, format} = JSON.parse(stamp);
+  assert.equal(format, 2);
   assert.equal(orders.length, 1);
   assert.equal(orders[0].station, 2);
   assert.equal(orders[0].sortie, "screen");
