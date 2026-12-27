@@ -10,7 +10,7 @@ Source of truth: [`AI-Data-Slate/episodes`](https://github.com/AI-Data-Slate/epi
 
 ## VOIDHOLD
 
-[Play The Orison Run](https://ai-data-slate.github.io/voidhold/). Command a convoy through the Nacre Reach, or pick two armies for a skirmish. **Compare** opens a sortable formation roster with illustrated unit cards. During a battle, draft a move toward a beacon to see how it changes fire in both directions before committing. Progress is stored in this browser, not on a server.
+[Play The Orison Run](https://ai-data-slate.github.io/voidhold/). Command a convoy through the Nacre Reach, or pick two armies for a skirmish. **Compare** opens a sortable formation roster with illustrated unit cards. During a battle, draft a move toward a beacon to see how it changes fire in both directions before committing. Or open **Field orders** to direct the line for one turn. Review where each company will go, leave any you want to control on **Manual**, then send the orders. Progress is stored in this browser, not on a server.
 
 `voidhold/index.html` is the standalone game. Download the file and open it in a modern browser to play offline; the local file has its own saves. To update the game, replace only this artifact with a tested release, then run the site checks below. The home page links to the game without loading any game assets. After building, run `node lens/test_browser.cjs _site` with Chromium and Node 22+ to check both the public route and the offline file through the first battle orders.
 
