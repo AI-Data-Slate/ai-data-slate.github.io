@@ -2706,19 +2706,29 @@ function groupDeploy(input,mode){
 // control range; if the beacon is still out of reach, make progress around cover.
 function moveToBeacon(s,u,o,mode){
  if(!u?.hp||u.side||!o||s.phase!=='act'||s.actor||u.done||u.broken||engaged(s,u).length||gap(u,o)<=30)return null;
- const budget=stepBudget(s,u),heading=Math.atan2(o.y-u.y,o.x-u.x);
+ const budget=stepBudget(s,u),heading=Math.atan2(o.y-u.y,o.x-u.x),start=dist(u,o);
  let best=null,score=Infinity;
+ function consider(point){
+  // A tap inside the moving formation would select it, not move it.
+  if(dist(u,point)<=u.r+1||dist(point,o)>=start)return;
+  const path=checkPath(s,u,point,mode,budget);if(path.err)return;
+  const next={...u,...point},left=gap(next,o);
+  const value=(left<=30?0:100+left)+path.cost*.08-Number(cover(s,next))*2;
+  if(value<score){score=value;best=point;}
+ }
+ const radii=[Math.max(1,gap(u,o)-27),...Array.from({length:12},(_,k)=>budget*(12-k)/12)];
  for(let i=-10;i<=10;i++){
   const angle=heading+i*Math.PI/22;
-  for(const radius of [Math.max(1,gap(u,o)-27),...Array.from({length:12},(_,k)=>budget*(12-k)/12)]){
-   if(radius>budget)continue;
-   const point={x:Math.round(u.x+radius*Math.cos(angle)),y:Math.round(u.y+radius*Math.sin(angle))};
-   if(dist(u,point)<=u.r+1||dist(point,o)>=dist(u,o))continue;
-   const path=checkPath(s,u,point,mode,budget);if(path.err)continue;
-   const next={...u,...point},left=gap(next,o);
-   const value=(left<=30?0:100+left)+path.cost*.08-Number(cover(s,next))*2;
-   if(value<score){score=value;best=point;}
+  for(const radius of radii)if(radius<=budget){
+   consider({x:Math.round(u.x+radius*Math.cos(angle)),y:Math.round(u.y+radius*Math.sin(angle))});
   }
+ }
+ // A bunker tangent between two sampled rays can be the only open lane.
+ // On a miss only, check the remaining integer destinations in movement range.
+ // Cost rounds to the nearest tenth and slow ground can only add to it.
+ if(!best)for(let dy=-budget;dy<=budget;dy++){
+  const span=Math.floor(Math.sqrt((budget+.5)**2-dy*dy));
+  for(let dx=-span;dx<=span;dx++)consider({x:u.x+dx,y:u.y+dy});
  }
  return best;
 }
@@ -2758,7 +2768,7 @@ function fieldDraft(s,task){
   const score=fire.expected+3*fire.kill+(o&&gap(b,o)<=30?4:0)+Number(!!b.boss);
   if(score>best){best=score;cmd.target=b.id;shot=fire;}
  }
- return {cmd,shot,at:a};
+ return {cmd,shot,at:a,cost:options.cost};
 }
 function frontIntent(s,orders){
  if(!orders||orders.turn!==s.turn||s.phase!=='act'||s.actor!==0||s.advance)return null;
@@ -4795,7 +4805,9 @@ function radar(s,rows){
 }
 function rowView(s,{task,u,draft},number,review=false){
  const {cmd,shot,reason}=draft,goal=s.obj['ABC'.indexOf(task.goal)],inPlace=goal&&gap(u,goal)<=30;
- const march=cmd?.p?`Move ${inch(dist(u,cmd.p))}`:inPlace?'On station':engaged(s,u).length?'Engaged':goal?'Path blocked · hold':'Hold';
+ const moved=cmd?.p?Math.round(dist(u,cmd.p)):0;
+ const cost=draft.cost>moved?` · costs ${inch(draft.cost)}`:'';
+ const march=cmd?.p?`Move ${inch(moved)}${cost}`:inPlace?'On station':engaged(s,u).length?'Engaged':goal?'Path blocked · hold':'Hold';
  const fire=shot?`Fire on ${nameOf(s.units[cmd.target])} · ${shot.expected.toFixed(1)} W avg`:'No shot';
  if(review){
   const goal=!cmd?'Manual':task.goal==='hold'?'Hold & fire':'Beacon '+task.goal;
@@ -5938,7 +5950,7 @@ function manual(){show('Field manual',`<p><b>The Orison Run.</b> Cross seven lin
 <h3>Service records</h3><p>Forces → Service record: name crews, fit one 2-alloy kit and choose an officer specialty after a steady return. Rescue an ark, earn two kills or survive a victorious gate to receive honours. Survive fresh damage at or below a quarter strength and your automatic healing falls by 1 permanently. See the living and fallen in Log. Cruiser lets you convert a module into one of two permanent fleet specialisations for 3 alloy.</p>
 <h3>Controls</h3><p>1–9 select your formations by roster position, including reserves that have landed; Esc cancels a draft. With the board focused, arrows move the cursor; Shift nudges it, Enter selects. Switch 1× to 2×, 4× or Step to control enemy pacing. Auto hands the battle to your executive officer until you stop it. Open the dice log to see each roll. Replay lets you review orders or play a battle back without changing the live result. Review before returning to orbit. Campaign actions autosave locally; a skirmish is separate.</p>
 ${playing()?v.battle.codes.map(c=>`<h3>${factions[c].name}</h3><p>${factions[c].benefit}</p>`).join(''):''}`);}
-function menu(){show('Command deck',`${button('close','Continue','','primary go')}${v.screen==='front'?button('war-help','Warfront manual','','go'):button('help','Field manual','','go')}${button('sound',v.pref.sound?'Mute effects':'Enable effects','','go')}${button('records','Flight records','','go')}${v.screen!=='title'?button('home','Return to title','','go'):''}${opticsPanel(v.pref.optics)}<p>${failedSave?'Local saving is disabled. Stay in this tab.':'Convoys and resolved Warfront turns save separately in this browser.'} Skirmishes are not saved.</p><small>VOIDHOLD · Orison 0.6.0 / Data Slate</small>`);}
+function menu(){show('Command deck',`${button('close','Continue','','primary go')}${v.screen==='front'?button('war-help','Warfront manual','','go'):button('help','Field manual','','go')}${button('sound',v.pref.sound?'Mute effects':'Enable effects','','go')}${button('records','Flight records','','go')}${v.screen!=='title'?button('home','Return to title','','go'):''}${opticsPanel(v.pref.optics)}<p>${failedSave?'Local saving is disabled. Stay in this tab.':'Convoys and resolved Warfront turns save separately in this browser.'} Skirmishes are not saved.</p><small>VOIDHOLD · Orison 0.6.1 / Data Slate</small>`);}
 function enterBattle(s,practice=false){
  v.practice=practice;v.battle=s;v.plan=defaultOrders(s);v.hover=null;v.grid=null;v.range=false;v.zoom=1;v.camera={x:220,y:150};v.keyboard=false;page('game');
 }

@@ -415,6 +415,47 @@ async function warfront(page) {
   assert.equal(await page.evaluate(saveExpr), story, "the original campaign must be untouched");
 }
 
+// The Pyre Tank and its friendly screen leave a very narrow approach beside a
+// bunker. The path must work in a real campaign without spending on preview.
+async function beaconApproach(page) {
+  const play = gameControls(page);
+  const read = () => page.evaluate(saveExpr);
+  const war = 'localStorage.getItem("voidhold.saltwake.1")';
+  const crossing = await page.evaluate(war);
+  await play("home");
+  await play("new");
+  await play("faction", "CR");
+  await page.evaluate(`(() => { const seed = document.querySelector("#seed"); seed.value = "10"; seed.dispatchEvent(new Event("input", {bubbles: true})); })()`);
+  await play("launch");
+  await play("confirm"); // Replace the disposable convoy, not the separate Warfront save.
+  await play("tab", "yard");
+  await play("install", "thruster");
+  await play("tab", "map");
+  await play("jump");
+  await play("confirm");
+  await play("choice", "0");
+  await play("jump");
+  await play("confirm");
+  await play("deploy-plan", "left");
+  await play("start");
+  await play("order", "mark");
+  await page.waitFor('!!document.querySelector("[data-action=approach]")', "Floodplain activation");
+  const prior = await read();
+  const {battle} = JSON.parse(prior);
+  assert.equal(battle.biome, "moss");
+  const tank = battle.units.find(u => u.key === "cr_pyre_tank" && !u.side);
+  assert.deepEqual([tank.x, tank.y], [28, 105]);
+  await play("unit", String(tank.id));
+  await play("approach", "0");
+  assert.match(await page.evaluate('document.querySelector(".cmd").textContent'), /Move only/, "draft a legal approach beside the bunker");
+  assert.equal(await read(), prior, "approach must not spend the activation");
+  await play("commit");
+  const next = JSON.parse(await read()).battle;
+  assert.equal(next.units[tank.id].y, 105);
+  assert.ok(next.units[tank.id].x > 100 && next.units[tank.id].done);
+  assert.equal(await page.evaluate(war), crossing);
+}
+
 // Reuse the same disposable browser for the game's public route and saved file.
 async function voidhold(page, address) {
   const web = new URL("/voidhold/", address).href;
@@ -428,6 +469,7 @@ async function voidhold(page, address) {
     await skirmish(page);
     await campaign(page);
     await warfront(page);
+    await beaconApproach(page);
     assert.deepEqual(page.requests.filter((u) => u !== url && !u.startsWith("data:")), [], "unexpected game requests");
   }
 }
