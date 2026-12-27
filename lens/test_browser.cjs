@@ -342,6 +342,77 @@ async function campaign(page) {
   await play("resume");
   await page.waitFor('!!document.querySelector("#field")', "resumed field");
   assert.equal(await read(), checkpoint, "same confirmed orders after reload");
+  // Issue no command by inspection; then delegate one real formation. Keeping
+  // the others on Manual must stop the line, not hand away the entire battle.
+  const phase = JSON.parse(checkpoint).battle;
+  assert.ok(await page.evaluate('!!document.querySelector("[data-action=field-orders]")'), "formation command table missing");
+  // A battle dialog pauses a transmission. Escape must reclaim the line,
+  // not re-arm the pending shot when the browser dismisses the dialog.
+  await play("field-orders");
+  await play("front-preset", "hold");
+  await play("review-front");
+  await play("send-front");
+  await play("history");
+  assert.ok(await page.evaluate('!!document.querySelector("dialog[open] .ledger")'));
+  for (const type of ["keyDown", "keyUp"]) {
+    await page.send("Input.dispatchKeyEvent", {type, key:"Escape", code:"Escape", windowsVirtualKeyCode:27});
+  }
+  await page.waitFor('!document.querySelector("dialog[open]")', "closed dice log");
+  assert.ok(await page.evaluate('!!document.querySelector("[data-action=field-orders]")'), "Escape must stop the transmission");
+  assert.equal(await read(), checkpoint, "no orders while inspecting or cancelling");
+  await play("field-orders");
+  await play("front-preset", "hold");
+  const friends = phase.units.filter((u) => u.side === 0 && u.hp > 0 && !u.done);
+  for (const u of friends.slice(1)) await play("front-goal", `${u.id}:direct`);
+  assert.equal(await page.evaluate('document.querySelector(".front-send .primary").innerText'), "Review 1 order");
+  await play("review-front");
+  assert.equal(await page.evaluate('document.querySelectorAll(".dispatch-row").length'), friends.length);
+  assert.equal(await page.evaluate('document.querySelector(".front-send .primary").innerText'), "Send 1 order");
+  assert.equal(await read(), checkpoint, "assignments are noncommitting");
+  await play("send-front");
+  await page.waitFor(`JSON.parse(${saveExpr}).battle.rev > ${phase.rev} && !!document.querySelector("[data-action=field-orders]")`, "return to manual control");
+  const after = JSON.parse(await read()).battle;
+  const sent = after.tape.commands.slice(phase.rev).filter((entry) => entry.side === 0);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].action.unit, friends[0].id);
+  assert.equal(sent[0].action.type, "act");
+  assert.equal(sent[0].action.p, undefined, "hold must not move");
+  assert.equal(after.cp[0], phase.cp[0]);
+  assert.equal(after.support, phase.support);
+  assert.equal(after.turn, phase.turn);
+}
+
+async function warfront(page) {
+  const play = gameControls(page);
+  const archive = 'localStorage.getItem("voidhold.saltwake.1")';
+  const story = await page.evaluate(saveExpr);
+  await play("menu");
+  await play("home");
+  await play("warfront");
+  assert.equal(await page.evaluate('document.querySelectorAll(".landmark").length'), 3);
+  await play("war-choose", "2");
+  await play("war-plan", "centre");
+  await play("war-station", "screen");
+  await play("war-review");
+  assert.equal(await page.evaluate(archive), null, "preview only");
+  await play("war-commit");
+  const stamp = await page.evaluate(archive);
+  const {orders} = JSON.parse(stamp);
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].station, 2);
+  assert.equal(orders[0].sortie, "screen");
+  assert.equal(orders[0].plans[2], "centre");
+  await play("war-film");
+  await page.waitFor('Number(document.querySelector("#seek")?.max) > 2', "front replay");
+  await play("rewind");
+  await play("last-frame");
+  await click(page, 'dialog [data-action="close"]');
+  await page.send("Page.reload", {ignoreCache:true});
+  await page.waitFor('!!document.querySelector("[data-action=warfront]")', "Warfront menu");
+  await play("warfront");
+  await page.waitFor(`!!document.querySelector('.salt[data-turn="2"]')`, "restored operation");
+  assert.equal(await page.evaluate(archive), stamp, "resume the resolved turn");
+  assert.equal(await page.evaluate(saveExpr), story, "the original campaign must be untouched");
 }
 
 // Reuse the same disposable browser for the game's public route and saved file.
@@ -356,6 +427,7 @@ async function voidhold(page, address) {
     await page.waitFor('!!document.querySelector(".launch-title")', "VOIDHOLD title");
     await skirmish(page);
     await campaign(page);
+    await warfront(page);
     assert.deepEqual(page.requests.filter((u) => u !== url && !u.startsWith("data:")), [], "unexpected game requests");
   }
 }
