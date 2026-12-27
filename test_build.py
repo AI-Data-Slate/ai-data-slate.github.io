@@ -217,6 +217,20 @@ def main() -> int:
         parser.feed(index_text)
         check_internal(site, parser.links + parser.imgs, "index.html", errors)
         check_nine(index_text, "index.html", errors)
+        if "/voidhold/" not in parser.links:
+            errors.append("index.html: missing Play VOIDHOLD link")
+        game = site / "voidhold" / "index.html"
+        source = Path(__file__).resolve().parent / "voidhold" / "index.html"
+        if not game.is_file() or not source.is_file() or game.read_bytes() != source.read_bytes():
+            errors.append("VOIDHOLD: standalone game missing or modified during publish")
+        else:
+            game_html = game.read_text(encoding="utf-8")
+            if game_html.count("data:image/webp;base64,") < 2 or not all(
+                s in game_html for s in ("VOIDHOLD", "<script>", "new-sector", "deploy-plan")
+            ):
+                errors.append("VOIDHOLD: expected an embedded, playable release")
+            if re.search(r'<(?:script|link|img)\b[^>]*\b(?:src|href)\s*=\s*["\'](?!data:)', game_html, re.I):
+                errors.append("VOIDHOLD: game must not depend on external assets")
         if "Full episodes" not in index_text or "#archive" not in parser.links:
             errors.append("missing full episode archive shortcut")
         if (root / "shorts").is_dir() and "#shorts" not in parser.links:

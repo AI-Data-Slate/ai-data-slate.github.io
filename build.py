@@ -833,6 +833,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, ad
         <a class="sk-btn-ghost" href="#archive">Browse all {len(episodes)} episodes</a>
         {shorts_link}
         <a class="sk-btn-ghost" href="/lens/#attention">Open Slate Lens</a>
+        <a class="sk-btn-ghost" href="/voidhold/">Play VOIDHOLD →</a>
       </div>
     </div>
     {embed(featured.video, featured.title, featured.code_tag + ' LIVE TRANSMISSION')}
@@ -941,6 +942,10 @@ def main() -> None:
     assets_out = out / "assets"
     shutil.copytree(STATIC_DIR, assets_out)
     lens.publish(out)
+    # Only the standalone release. Keep the game out of the site's navigation scripts.
+    game_out = out / "voidhold"
+    game_out.mkdir()
+    shutil.copyfile(Path(__file__).resolve().parent / "voidhold" / "index.html", game_out / "index.html")
 
     paths = sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
     entries = [parse_entry(p, root) for p in paths if re.match(r"^ep\d{2}-", p.name) or p.name == "cracking-rsa"]

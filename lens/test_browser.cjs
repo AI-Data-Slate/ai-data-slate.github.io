@@ -132,7 +132,7 @@ async function connect(url) {
     await evaluate(`location.hash = "${slug}"`);
     await ready(slug);
   };
-  return { send, evaluate, open, show, ready, requests, exceptions, close: () => socket.close() };
+  return { send, evaluate, waitFor, open, show, ready, requests, exceptions, close: () => socket.close() };
 }
 
 const snapshots = (page) =>
@@ -215,6 +215,28 @@ async function tokenizerNewlines(page, address) {
   }
 }
 
+// Reuse the same disposable browser for the game's public route and saved file.
+async function voidhold(page, address) {
+  const web = new URL("/voidhold/", address).href;
+  const file = pathToFileURL(path.join(site, "voidhold", "index.html")).href;
+  for (const url of [web, file]) {
+    await page.send("Page.navigate", { url: "about:blank" });
+    await page.waitFor('location.href === "about:blank"', "blank page");
+    page.requests.length = 0;
+    await page.send("Page.navigate", { url });
+    await page.waitFor('!!document.querySelector(".launch-title")', "VOIDHOLD title");
+    await click(page, '[data-action="skirmish"]');
+    await click(page, '[data-action="compare"]');
+    assert.equal(await page.evaluate('document.querySelectorAll(".file-hero .unit-paint").length'), 2);
+    await click(page, 'dialog [data-action="close"]');
+    await click(page, '[data-action="launch"]');
+    await click(page, '[data-action="deploy-plan"][data-value="left"]');
+    await click(page, '[data-action="start"]');
+    await page.waitFor('!!document.querySelector("#field") && !!document.querySelector("[data-action=order]")', "first orders");
+    assert.deepEqual(page.requests.filter((u) => u !== url && !u.startsWith("data:")), [], "unexpected game requests");
+  }
+}
+
 async function main() {
   const profile = mkdtempSync(path.join(tmpdir(), "slate-lens-"));
   const server = await serve();
@@ -223,7 +245,7 @@ async function main() {
   const failures = [];
   try {
     const page = await connect(chrome.url);
-    for (const test of [offlineStartup, lazyCheckpoints, operands, tokenizerNewlines]) {
+    for (const test of [offlineStartup, lazyCheckpoints, operands, tokenizerNewlines, voidhold]) {
       page.exceptions.length = 0;
       try {
         await test(page, address);
