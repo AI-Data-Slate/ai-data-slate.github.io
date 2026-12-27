@@ -28,9 +28,20 @@ const operandRoutes = ["attention", "layers", "position", "sampling", "quantizat
 
 function findChrome() {
   const names = [process.env.CHROME, "google-chrome", "chromium", "chromium-browser"];
-  const found = names.find((n) => n && spawnSync(n, ["--version"]).status === 0);
+  const found = names.find((n) => n && spawnSync(n, ["--version"], { timeout: 5000, killSignal: "SIGKILL" }).status === 0);
   assert.ok(found, "No Chrome or Chromium found");
   return found;
+}
+
+async function deadline(work, ms, description) {
+  let timer;
+  try {
+    return await Promise.race([work, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Error(`Timed out: ${description}`)), ms);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function serve() {
@@ -44,7 +55,10 @@ function serve() {
     if (file.endsWith(".html")) response.setHeader("content-type", "text/html; charset=utf-8");
     response.end(readFileSync(file));
   });
-  return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
+  return new Promise((done, fail) => {
+    server.once("error", fail);
+    server.listen(0, "127.0.0.1", () => done(server));
+  });
 }
 
 function launch(profile) {
@@ -60,31 +74,37 @@ function launch(profile) {
   // "exit" can precede the last profile writes from Chrome's children. Arm
   // "close" at spawn time so even an early browser exit is accounted for.
   const closed = new Promise((done) => child.once("close", done));
-  return new Promise((done, fail) => {
+  const listening = new Promise((done, fail) => {
     let log = "";
+    child.once("error", fail);
     child.stderr.on("data", (chunk) => {
-      log += chunk;
+      log = (log + chunk).slice(-16000);
       const match = /DevTools listening on (ws:\S+)/.exec(log);
-      if (match) done({ child, closed, url: match[1] });
+      if (match) done(match[1]);
     });
     child.on("exit", () => fail(Error("Chrome exited early:\n" + log)));
   });
+  return { child, closed, listening };
 }
 
-async function connect(url) {
-  const socket = new WebSocket(url);
-  await new Promise((done, fail) => {
+async function connect(socket) {
+  await deadline(new Promise((done, fail) => {
     socket.onopen = done;
     socket.onerror = () => fail(Error("DevTools connection failed"));
-  });
+  }), 10000, "DevTools handshake");
   const pending = new Map(),
     requests = [],
     exceptions = [];
   let id = 0,
     session;
+  socket.onclose = () => {
+    for (const [, fail] of pending.values()) fail(Error("DevTools closed"));
+    pending.clear();
+  };
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.id) {
+      if (!pending.has(message.id)) return; // Late reply to a timed-out call.
       const [done, fail] = pending.get(message.id);
       pending.delete(message.id);
       message.error ? fail(Error(message.error.message)) : done(message.result);
@@ -95,11 +115,18 @@ async function connect(url) {
       exceptions.push(detail.exception?.description || detail.text);
     }
   };
-  const send = (method, params = {}) =>
-    new Promise((done, fail) => {
-      pending.set(++id, [done, fail]);
-      socket.send(JSON.stringify({ id, method, params, sessionId: session }));
-    });
+  const send = async (method, params = {}) => {
+    const request = ++id;
+    try {
+      return await deadline(new Promise((done, fail) => {
+        if (socket.readyState !== WebSocket.OPEN) return fail(Error("DevTools not open"));
+        pending.set(request, [done, fail]);
+        socket.send(JSON.stringify({ id: request, method, params, sessionId: session }));
+      }), 15000, method);
+    } finally {
+      pending.delete(request);
+    }
+  };
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   session = (await send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
   for (const domain of ["Page", "Runtime", "Network"]) await send(domain + ".enable");
@@ -224,6 +251,99 @@ async function tokenizerNewlines(page, address) {
   }
 }
 
+// Drive the public controls and observe the referee's state, never a fixture.
+const saveExpr = 'localStorage.getItem("voidhold.orison.2")';
+const gameControls = (page) => (command, value) =>
+  click(page, `[data-action="${command}"]` + (value ? `[data-value="${value}"]` : ""));
+
+async function skirmish(page) {
+  const play = gameControls(page);
+  const forecast = async () => {
+    await play("compare");
+    const odds = await page.evaluate(`Array.from(document.querySelectorAll(".live-odds tbody tr"), r => r.cells[1].textContent)`);
+    assert.equal(odds.length, 2, "compare both formations");
+    await click(page, 'dialog [data-action="close"]');
+    return odds;
+  };
+  await play("skirmish");
+  await play("compare");
+  assert.equal(await page.evaluate('document.querySelectorAll(".file-hero .unit-paint").length'), 2);
+  await click(page, 'dialog [data-action="close"]');
+  await play("launch");
+  await play("deploy-plan", "spear");
+  await play("start");
+  await page.waitFor('!!document.querySelector("#field") && !!document.querySelector("[data-action=order]")', "first orders");
+  await play("order", "mark");
+  await page.waitFor('!!document.querySelector("[data-action=approach]")', "formation activation");
+  const before = await forecast();
+  await play("approach", "1");
+  const after = await forecast();
+  assert.notEqual(after[0], before[0], "draft should bring the rifles into rapid fire");
+  assert.notEqual(after[1], before[1], "draft should expose the formation to enemy fire");
+  assert.match(await page.evaluate('document.querySelector(".cmd").textContent'), /Move only/);
+  await play("aim");
+  await page.waitFor('!!document.querySelector(".forecast")', "fire preview");
+  await play("commit");
+  await page.waitFor('!!document.querySelector(".battlefeed .d6")', "recorded volley");
+  await play("withdraw");
+  await play("confirm");
+  await play("home");
+  assert.equal(await page.evaluate(saveExpr), null, "skirmishes must not write a campaign save");
+}
+
+async function campaign(page) {
+  const play = gameControls(page);
+  const read = () => page.evaluate(saveExpr);
+  const jump = async () => {
+    const current = await read();
+    await play("jump");
+    assert.equal(await read(), current, "review is noncommitting");
+    await play("confirm");
+  };
+  await play("new");
+  await page.evaluate(`(() => { const seed = document.querySelector("#seed"); seed.value = "301"; seed.dispatchEvent(new Event("input", {bubbles: true})); })()`);
+  await play("launch");
+  await jump();
+  await click(page, '[data-action="choice"]:not(:disabled)');
+  await jump();
+  const start = JSON.parse(await read());
+  assert.equal(start.run.seed, 301);
+  const centres = ({ units }) => units.filter((u) => u.side === 0).map((u) => u.x);
+  await play("deploy-plan", "left");
+  const placed = JSON.parse(await read());
+  assert.ok(placed.battle.rev > start.battle.rev);
+  assert.ok(Math.max(...centres(placed.battle)) < Math.max(...centres(start.battle)), "left wing actually moved");
+  assert.deepEqual(placed.battle.units.filter((u) => u.side === 1), start.battle.units.filter((u) => u.side === 1));
+  // Simulate one interrupted checkpoint in this disposable profile. The prior
+  // real save must still load, and reissuing the same plan must reproduce it.
+  assert.deepEqual(JSON.parse(await page.evaluate('localStorage.getItem("voidhold.orison.2.prev")')), start);
+  await page.evaluate(`(() => {
+    const checkpoint = JSON.parse(${saveExpr});
+    delete checkpoint.battle.terrain;
+    localStorage.setItem("voidhold.orison.2", JSON.stringify(checkpoint));
+  })()`);
+  await page.send("Page.reload", { ignoreCache: true });
+  await page.waitFor('!!document.querySelector("[data-action=resume]")', "backup on interrupted write");
+  await play("resume");
+  await play("deploy-plan", "left");
+  assert.deepEqual(JSON.parse(await read()), placed, "recovered battle and replay after redeployment");
+  await play("start");
+  await play("order", "mark");
+  await page.waitFor('!!document.querySelector("[data-action=approach]")', "live campaign orders");
+  const checkpoint = await read();
+  assert.equal(JSON.parse(checkpoint).battle.units[0].order, "mark");
+  await play("approach", "1");
+  await play("compare");
+  assert.match(await page.evaluate('document.querySelector(".live-odds").textContent'), /Planned move/);
+  await click(page, 'dialog [data-action="close"]');
+  assert.equal(await read(), checkpoint, "draft and forecast must not commit");
+  await page.send("Page.reload", { ignoreCache: true });
+  await page.waitFor('!!document.querySelector("[data-action=resume]")', "resumable campaign");
+  await play("resume");
+  await page.waitFor('!!document.querySelector("#field")', "resumed field");
+  assert.equal(await read(), checkpoint, "same confirmed orders after reload");
+}
+
 // Reuse the same disposable browser for the game's public route and saved file.
 async function voidhold(page, address) {
   const web = new URL("/voidhold/", address).href;
@@ -234,27 +354,23 @@ async function voidhold(page, address) {
     page.requests.length = 0;
     await page.send("Page.navigate", { url });
     await page.waitFor('!!document.querySelector(".launch-title")', "VOIDHOLD title");
-    await click(page, '[data-action="skirmish"]');
-    await click(page, '[data-action="compare"]');
-    assert.equal(await page.evaluate('document.querySelectorAll(".file-hero .unit-paint").length'), 2);
-    await click(page, 'dialog [data-action="close"]');
-    await click(page, '[data-action="launch"]');
-    await click(page, '[data-action="deploy-plan"][data-value="left"]');
-    await click(page, '[data-action="start"]');
-    await page.waitFor('!!document.querySelector("#field") && !!document.querySelector("[data-action=order]")', "first orders");
+    await skirmish(page);
+    await campaign(page);
     assert.deepEqual(page.requests.filter((u) => u !== url && !u.startsWith("data:")), [], "unexpected game requests");
   }
 }
 
 async function main() {
   const profile = mkdtempSync(path.join(tmpdir(), "slate-lens-"));
-  const server = await serve();
-  const address = `http://127.0.0.1:${server.address().port}/lens/index.html`;
-  const chrome = await launch(profile);
   const failures = [];
-  let page;
+  let server, chrome, socket, page;
   try {
-    page = await connect(chrome.url);
+    server = await deadline(serve(), 10000, "site startup");
+    const address = `http://127.0.0.1:${server.address().port}/lens/index.html`;
+    chrome = launch(profile);
+    const url = await deadline(chrome.listening, 20000, "Chrome startup");
+    socket = new WebSocket(url);
+    page = await connect(socket);
     for (const test of [offlineStartup, lazyCheckpoints, operands, tokenizerNewlines, voidhold]) {
       page.exceptions.length = 0;
       try {
@@ -267,14 +383,18 @@ async function main() {
       }
     }
   } finally {
-    const fallback = setTimeout(() => chrome.child.kill(), 5000);
+    const term = setTimeout(() => chrome?.child.kill("SIGTERM"), 4000);
+    const kill = setTimeout(() => chrome?.child.kill("SIGKILL"), 8000);
     try {
       if (page) page.close();
-      else chrome.child.kill();
-      await chrome.closed;
+      else chrome?.child.kill();
+      if (chrome) await deadline(chrome.closed, 12000, "Chrome shutdown");
     } finally {
-      clearTimeout(fallback);
-      server.close();
+      clearTimeout(term);
+      clearTimeout(kill);
+      socket?.close();
+      server?.close();
+      server?.closeAllConnections();
       rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     }
   }

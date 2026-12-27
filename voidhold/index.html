@@ -700,6 +700,14 @@ dialog:has(.order-book,.unit-file) #dialog-title{font-size:clamp(19px,1.7vw,27px
  .muster .sectionhead{flex-direction:column;align-items:stretch;gap:10px}.muster .selector{width:100%}.muster .selector button{flex:1;min-height:44px}
  .muster .funds{background:#081a14fa}.muster .roster-entry{border-left:2px solid var(--ray)}
 }
+/* Use a tactile transport strip even with no mouse hover. */
+.war .playline .line button,.war .playline .line .compare-button{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--rule);min-width:44px;min-height:44px;background:#0a2118;padding:4px 7px;border-radius:4px;font-size:14px}
+.war .playline .line button:hover,.war .playline .line button:focus-visible{color:var(--signal);border-color:var(--signal);background:#123b2d}
+.war .playline .line button.chosen{color:#04180d;background:var(--signal)}.war .playline .line{gap:6px;flex-wrap:wrap}.war .playline .line .roll-access{gap:4px}.war .roll-access svg{width:16px;height:16px}
+.war .playline{padding:5px 9px;row-gap:6px}.war .playline .micro{font-size:12px;line-height:1.3}
+.file-hero .ability-line,.live-odds .dice-notes,.volleys .dice-notes{display:block;color:var(--amber);margin-top:4px;font:600 13px/1.35 system-ui;overflow-wrap:anywhere}
+.file-hero .ability-line{color:var(--ray)}.live-odds .dice-notes{margin-top:1px}
+@media(max-width:390px){.war .playline .line{gap:4px}.war .playline .line button,.war .playline .line .compare-button{font-size:13px;padding:4px 5px}.war .playline .line button.roll-access .icon{display:none}.live-odds td{font-size:13px}}
 
 </style>
 </head>
@@ -1040,6 +1048,9 @@ function clips(a,b,z){
 }
 const obstruction=(s,a,b)=>s.terrain.find(z=>(z.t==='solid'||(z.t==='ruin'&&!inside(a,z)&&!inside(b,z)))&&cut(a,b,z));
 const cover=(s,u)=>s.terrain.some(b=>b.t==='ruin'&&inside(u,b)||b.t==='wall'&&!heavy(u.key)&&boxDist(u,b)<=10+u.r);
+// Both the referee and a proposed move use longitudinal motion for facing.
+const facingAfter=(u,p)=>Math.sign(p.y-u.y)||u.face;
+const projected=(u,p)=>p?{...u,x:p.x,y:p.y,face:facingAfter(u,p)}:u;
 const inBounds=(a,p)=>Number.isInteger(p.x)&&Number.isInteger(p.y)&&p.x>=a.r&&p.y>=a.r&&p.x<=WIDTH-a.r&&p.y<=HEIGHT-a.r;
 const dropDepth=(s,side)=>side?90:90+(s.mods.includes('thruster')?20:0)+(s.scan?20:0);
 function deployCheck(s,u,p){
@@ -1079,7 +1090,7 @@ function landing(s,u,v){
 const counts=(s,o)=>[0,1].map(side=>live(s,side).filter(u=>!u.shaken&&!u.broken&&gap(u,o)<=30).length);
 function owners(s){for(const o of s.obj){const [a,b]=counts(s,o);if(a!==b)o.owner=a>b?0:1;}}
 
-return {WIDTH,HEIGHT,mapFor,dist,gap,inch,live,foe,engaged,damaged,movement,reach,inside,boxDist,lineDist,obstruction,cover,inBounds,dropDepth,deployCheck,checkPath,landing,counts,owners};
+return {WIDTH,HEIGHT,mapFor,dist,gap,inch,live,foe,engaged,damaged,movement,reach,inside,boxDist,lineDist,obstruction,cover,facingAfter,projected,inBounds,dropDepth,deployCheck,checkPath,landing,counts,owners};
 })();
 // src/combat.mjs
 const __m5=(()=>{
@@ -1159,7 +1170,7 @@ function canFire(s,a,b,opt={}){
   }
   return !guns?'Melee only':locked?'No sidearm':!inReach?'Out of range':opt.mode==='advance'?'Assault weapons only':blocked?'Blocked by '+(blocked.t==='solid'?'bunker':'ruins'):'Indirect gun must be stationary';
 }
-function volley(s,a,b,opt={}){
+function volley(s,a,b,opt={},bonus=null){
   const {melee=false,overwatch=false,mode='normal',boost=false,cost=0}=opt;
   if(!melee&&whiteout(s)&&gap(a,b)>80)return [];
   const blocked=!melee&&obstruction(s,a,b),locked=!melee&&engaged(s,a).length;
@@ -1172,9 +1183,11 @@ function volley(s,a,b,opt={}){
       let n=w.attacks;
       if(melee)n+=Number(a.charged)+Number(a.order==='steel');
       else if(!overwatch){
-        if(half&&kw('Rapid Fire 1'))n++;
-        if(kw('Blast'))n+=Math.min(3,Math.floor(b.models.length/5));
-        if(boost&&!used.has(key))n++;
+        const rapid=Number(half&&kw('Rapid Fire 1'));
+        const blast=kw('Blast')?Math.min(3,Math.floor(b.models.length/5)):0;
+        const extra=Number(boost&&!used.has(key));
+        n+=rapid+blast+extra;
+        if(bonus){bonus.rapid+=rapid;bonus.blast+=blast;bonus.volley+=extra;}
       }
       used.add(key);
       const ms=stat(m.key),skill=parseInt(melee?ms.MS:ms.RS);
@@ -1208,7 +1221,8 @@ function saveThreshold(b,m,g,six,melee){
 const retryOnce=(a,opt)=>a.code==='LC'||a.leader==='sl_captain'||a.key==='sl_veterans'&&opt.melee||a.perks.includes('drill')&&!opt.melee;
 // Enumerate probability mass by remaining wounds and unspent single reroll. Never advances the RNG.
 function preview(s,a,b,opt={}){
-  const list=volley(s,a,b,opt),initial=b.hp,byHealth=[];
+  const bonus={rapid:0,blast:0,volley:0};
+  const list=volley(s,a,b,opt,bonus),initial=b.hp,byHealth=[];
   let alive=initial;
   for(const m of b.models){for(let k=m.hp;k>0;k--)byHealth[alive--]={m,left:k};}
   const width=initial+1;
@@ -1239,7 +1253,7 @@ function preview(s,a,b,opt={}){
     }
   }
   const expected=states.reduce((n,p,i)=>n+p*(initial-i%width),0);
-  return {list,expected,kill:states[0]+states[width],dice:list.reduce((n,g)=>n+g.n,0)};
+  return {list,bonus,expected,kill:states[0]+states[width],dice:list.reduce((n,g)=>n+g.n,0)};
 }
 function shoot(s,a,b,opt={}){
   const groups=volley(s,a,b,opt),start=b.hp,n=b.models.length;
@@ -1310,7 +1324,7 @@ const __m7=(()=>{
 const { lockPulse, resolvePulse }=__m6;
 const { MISSIONS, roll }=__m3;
 const { sheets, stat, heavy, has, starter }=__m1;
-const { live, foe, engaged, dist, gap, mapFor, boxDist, landing, reach, movement, deployCheck, checkPath, owners, counts, inch }=__m4;
+const { facingAfter, live, foe, engaged, dist, gap, mapFor, boxDist, landing, reach, movement, deployCheck, checkPath, owners, counts, inch }=__m4;
 const { troop, testNerve, shoot, hit, linked, canFire, destroyed, note }=__m5;
 
 function distress(s){
@@ -1386,8 +1400,7 @@ function startRound(s){
   note(s,`Turn ${s.turn} · ${s.actor?'Enemy':'Your'} initiative`,{kind:'turn'});
 }
 function moveTo(s,u,p,why,cost){
-  const from={x:u.x,y:u.y};u.x=p.x;u.y=p.y;
-  if(u.y!==from.y)u.face=Math.sign(u.y-from.y);
+  const from={x:u.x,y:u.y};u.face=facingAfter(u,p);u.x=p.x;u.y=p.y;
   note(s,`${u.name} ${why} ${inch(cost??dist(from,p))}`,{kind:'move',id:u.id,side:u.side,from,at:{x:p.x,y:p.y}});
 }
 function solveCharges(s){
@@ -1683,9 +1696,16 @@ function groupDeploy(input,mode){
  const r=Math.max(...troops.map(u=>u.r)),depth=dropDepth(input,0);
  const span=Math.max((n-1)*(2*r+4),Math.round(WIDTH*(mode==='spear' ? .67 : .49)));
  const start=mode==='left'?r+8:mode==='right'?WIDTH-span-r-8:(WIDTH-span)/2;
+ // Extended scouting and thrusters can put a point inside a bunker. Keep the
+ // wing's horizontal spacing, retracting only the affected column. Other landing
+ // units are moved by the ordinary command loop below, not hard obstacles.
+ const fixed={...input,units:live(input,1)};
  const orders=troops.map((u,i)=>{
   const t=n===1 ? .5 : i/(n-1),push=mode==='spear'?1-Math.abs(2*t-1):mode==='left'?1-t:t;
-  return {id:u.id,x:Math.round(start+span*t),y:Math.round(r+2+(depth-2*r-4)*push),r:u.r};
+  const p={id:u.id,x:Math.round(start+span*t),y:Math.round(r+2+(depth-2*r-4)*push),r:u.r};
+  while(p.y>=u.r&&deployCheck(fixed,u,p))p.y--;
+  if(p.y<u.r)throw Error('No room for this plan. Reset or position manually.');
+  return p;
  });
  let s=input;
  const place=(id,x,y)=>{s=step(s,{side:0,rev:s.rev,type:'place',unit:id,p:{x,y}});};
@@ -1727,7 +1747,14 @@ function moveToBeacon(s,u,o,mode){
  return best;
 }
 
-return {formationData,matchup,contact,groupDeploy,moveToBeacon};
+// Report only modifiers applied by the referee to the actual weapons in range.
+function diceNotes(reading){
+ const z=reading.bonus;
+ if(!z)return '';
+ return [z.rapid&&'Rapid Fire +'+z.rapid,z.blast&&'Blast +'+z.blast,z.volley&&'Volley +'+z.volley].filter(Boolean).join(' · ');
+}
+
+return {formationData,matchup,contact,groupDeploy,moveToBeacon,diceNotes};
 })();
 // src/formation-art.mjs
 const __m9=(()=>{
@@ -1881,7 +1908,7 @@ function token(u){return `<canvas class="portrait" width="156" height="156" data
 const benefit=(iconName,n,text)=>`<span class="statline">${icon(iconName)}<strong>${n}</strong>${text}</span>`;
 const pad=x=>String(x).padStart(2,'0');
 const choice=(active,label)=>`<span class="radio${active?' active':''}"></span>${label}`;
-const pips=(values,hit,cls='')=>`<span class="diceline ${cls}">${values.map((n,i)=>`<span class="d6${(typeof hit==='function'?hit(n,i):n>=hit)?' hit':''}" aria-label="${n}">${n||'–'}</span>`).join('')}</span>`;
+const pips=(values,hit,cls='')=>`<span class="diceline ${cls}">${values.map((n,i)=>`<span class="d6${(typeof hit==='function'?hit(n,i):n>=hit)?' hit':''}" aria-label="${esc(n)}">${esc(n||'–')}</span>`).join('')}</span>`;
 
 const pattern={SL:'Needle-class',RW:'Obsidian-class',FG:'Barbican-class',LC:'Zephyr-class',DC:'Blackglass-class',CR:'Forge-class',XB:'Hive vessel'};
 
@@ -2435,10 +2462,10 @@ return {rosterFor,buildButtons,musterView};
 // src/formation-room.mjs
 const __m18=(()=>{
 const {starter,factions,sheets,group}=__m1;
-const {formationData,matchup,contact}=__m8;
+const {formationData,matchup,contact,diceNotes}=__m8;
 const {insignia}=__m9;
 const {stepBudget}=__m7;
-const {inch,checkPath,gap}=__m4;
+const {inch,checkPath,gap,projected}=__m4;
 const {esc,button}=__m11;
 const {historyLine}=__m15;
 const {contract,buyCost}=__m14;
@@ -2462,7 +2489,7 @@ function filesFor(v){
   if(u&&battle.phase==='act'&&(d.p||d.boost||d.mode==='advance')){
    const cost=d.p?checkPath(battle,u,d.p,d.mode,stepBudget(battle,u)).cost:0;
    draft={id:u.id,mode:d.mode,boost:!!d.boost,cost};
-   if(d.p)battle={...battle,units:battle.units.map(g=>g===u?{...g,...d.p}:g)};
+   if(d.p)battle={...battle,units:battle.units.map(g=>g===u?projected(g,d.p):g)};
   }
   for(const u of battle.units)if(u.hp)add(u,u.side?'Enemy':'Your force',!!u.side);
  }else{
@@ -2498,7 +2525,8 @@ function art(u,f){
 }
 function hero({u,f,label,enemy},i){
  return `<article class="file-hero ${enemy?'hostile':''}">${art(u,f)}<div class="file-origin">${'AB'[i]} / ${esc(label)} · ${esc(f.role)}</div><h3 class="hero-name">${esc(u.service?.callsign||u.name)}</h3>
- <small>${u.service?esc(u.name)+' · ':''}${f.models} strong${u.leader?' · ★ Officer':''}</small></article>`;
+ <small>${u.service?esc(u.name)+' · ':''}${f.models} strong${u.leader?' · ★ Officer':''}</small>
+ <span class="ability-line">${esc([factions[f.code].rule,...f.traits.slice(0,-1).map(t=>t.split(' · ')[0]),...f.weapons.flatMap(w=>w.keywords)].filter((v,i,all)=>all.indexOf(v)===i).slice(0,3).join(' · '))}</span></article>`;
 }
 const abilities=f=>`<div class="rule-lines">${f.traits.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`;
 const keyHelp='<p class="stat-key">◆ Better rating · ★ Officer. Lower rolls (3+, 4+) are better. A dash means unavailable. Ratings are before situational modifiers. Weapon attacks and damage are per copy.</p>';
@@ -2531,7 +2559,8 @@ function exchange({battle:s,draft},a,b){
  const forecast=(x,y,dir)=>{
   const f=matchup(s,x,y,draft?.id===x.id?draft:{}),m=contact(s,x,y);
   const shot=f.why?esc(f.why):`${f.dice} dice · ${f.expected.toFixed(1)} W · ${Math.round(100*f.kill)}% wipe`;
-  return `<tr><th>${dir}</th><td>${shot}</td><td>${m?m.expected.toFixed(1)+' W':'—'}</td></tr>`;
+  const notes=diceNotes(f);
+  return `<tr><th>${dir}</th><td>${shot}${notes?`<small class="dice-notes">${notes}</small>`:''}</td><td>${m?m.expected.toFixed(1)+' W':'—'}</td></tr>`;
  };
  const state=plotted?(draft.cost?'Planned move':'Planned attack')+(draft.boost?' + volley':''):'Current positions';
  return `<div class="live-odds"><strong>${state} · ${inch(gap(a,b))} gap</strong><table><thead><tr><th></th><th>Fire · mean loss</th><th>Melee¹</th></tr></thead><tbody>${forecast(a,b,'A → B')}${forecast(b,a,'B → A')}</tbody></table>
@@ -2559,24 +2588,111 @@ function orderBook(book){
 
 return {fieldKit,filesFor,chooseFile,unitFile,orderBook};
 })();
-// src/save.mjs
+// src/checkpoint.mjs
 const __m19=(()=>{
+// Check plain checkpoint data before any screen, bot, or replay consumes it.
+// A damaged film is optional; a damaged live position must fall back to the prior save.
+const {mapFor,inBounds,WIDTH,HEIGHT}=__m4;
+const {sheets,models}=__m1;
+const int=(x,lo=0,hi=0xffffffff)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+const flag=x=>typeof x==='boolean';
+const text=(x,n=192)=>typeof x==='string'&&x.length<=n;
+const array=(x,n,fn,min=0)=>Array.isArray(x)&&x.length>=min&&x.length<=n&&x.every(fn);
+const pair=(x,fn)=>array(x,2,fn,2);
+const side=x=>int(x,0,1),owner=x=>x===null||side(x);
+const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+const pt=(p,minY=0)=>p&&int(p.x,0,WIDTH)&&int(p.y,minY,HEIGHT);
+const line=x=>int(x,0,16),die=x=>int(x,1,6),score=x=>int(x,0,10000);
+const kinds=['turn','order','declare','loss','move','advance','lance','rescue','forge','combat','warning','pulse','nerve','score','shot','watch','melee'];
+function rollRow(r){
+ if(!r||!text(r.name,96)||!flag(r.auto)||!int(r.threshold,2,6)||!array(r.dice,256,die,1))return false;
+ const n=r.dice.length;
+ return array(r.rerolls,n,v=>Array.isArray(v)&&v.length===2&&int(v[0],0,n-1)&&die(v[1]))&&
+  array(r.saves,n,v=>Array.isArray(v)&&v.length===2&&int(v[0],0,6)&&int(v[1],2,7))&&
+  array(r.damage,r.saves.length,v=>Array.isArray(v)&&v.length===2&&int(v[0],1,32)&&int(v[1],0,v[0]));
+}
+function logRow(e,index){
+ if(!e||!text(e.text,1024)||!int(e.turn,0,5)||e.kind!==undefined&&!kinds.includes(e.kind))return false;
+ if(e.side!==undefined&&!side(e.side)||e.id!==undefined&&!index(e.id)||e.to!==undefined&&!index(e.to))return false;
+ if(e.from!==undefined&&!pt(e.from,-30)||e.at!==undefined&&!pt(e.at))return false;
+ if(e.loss!==undefined&&!int(e.loss,0,1000)||e.healed!==undefined&&!int(e.healed,0,2))return false;
+ if(['shot','watch','melee'].includes(e.kind)){
+  if(!index(e.id)||!index(e.to)||!side(e.side)||!array(e.rolls,64,rollRow,1))return false;
+  if(e.dice!==e.rolls.reduce((n,r)=>n+r.dice.length,0)||!int(e.hits,0,e.dice)||!int(e.saved,0,e.hits)||
+     !int(e.loss,0,1000)||!int(e.fallen,0,32))return false;
+ }else if(e.rolls!==undefined||e.dice!==undefined&&!array(e.dice,2,die,1))return false;
+ if(e.kind==='score')return array(e.ledger,3,x=>x&&owner(x.prior)&&owner(x.owner)&&pair(x.occupants,line)&&int(x.vp,0,10),3)&&
+  pair(e.awarded,score)&&pair(e.total,score);
+ return e.ledger===undefined;
+}
+function unitShape(u,i,b,groupShape){
+ if(!u||!side(u.side)||u.id!==i||u.code!==b.codes[u.side]||!int(u.ref)||!groupShape(u,u.code,!!u.boss))return false;
+ if(![1,-1].includes(u.face)||!int(u.hp,0,u.max)||!inBounds(u,u)||!int(u.kills,0,16))return false;
+ if(!['','move','mark','brace','steel'].includes(u.order)||!['done','charged','declared','barred','broken','shaken','guard','watch','tagged','crossfire','smoke'].every(k=>flag(u[k])))return false;
+ if(!['boss','spurs','sight','repaired'].every(k=>u[k]===undefined||flag(u[k]))||u.priority!=null&&!int(u.priority,0,b.units.length-1))return false;
+ if(u.side&&u.service!==undefined)return false;
+ const zone=sheets[u.key].zone*5;
+ if(u.r!==zone&&!(u.leader&&u.r===10))return false;
+ // Reconstruct casualty order from the named formation and the remaining wounds.
+ const shape=models({...u,health:u.hp});
+ return array(u.models,shape.length,(m,j)=>{
+  const expected=shape[j];
+  return m&&m.key===expected.key&&m.hp===expected.hp&&m.officer===expected.officer&&
+   same(m.ranged,expected.ranged)&&same(m.melee,expected.melee);
+ },shape.length);
+}
+function soundPosition(b,r,groupShape){
+ const map=mapFor(b.biome);
+ if(!same(map.terrain,b.terrain)||!array(b.obj,map.obj.length,(o,i)=>o&&owner(o.owner)&&
+     o.id===i&&map.obj[i].x===o.x&&map.obj[i].y===o.y,map.obj.length))return false;
+ if(!pair(b.codes,x=>text(x,2))||!array(b.units,16,(u,i)=>unitShape(u,i,b,groupShape),3))return false;
+ const index=i=>int(i,0,b.units.length-1),ally=i=>index(i)&&b.units[i].side===0;
+ const opponents=o=>o&&index(o.unit)&&index(o.target)&&b.units[o.unit].side!==b.units[o.target].side;
+ if(!array(b.queue,32,opponents)||b.reaction!==null&&!opponents(b.reaction)||
+    b.advance!==null&&!(b.advance&&index(b.advance.unit)&&b.units[b.advance.unit].hp&&[10,20,30,40,50].includes(b.advance.bonus)))return false;
+ if(!pair(b.points,score)||!pair(b.cp,c=>int(c,0,10))||!int(b.support,0,32)||!int(b.hull,1,999)||
+    ![0,2].includes(b.burn)||!int(b.capacity,1,9)||!int(b.scan,0,99)||b.level!==r.level||!side(b.initiative))return false;
+ if(!array(b.mods,64,m=>text(m,48))||!array(b.reserve,9,u=>groupShape(u,r.code)&&!u.active))return false;
+ if(!array(b.log,4096,e=>logRow(e,index),1))return false;
+ if(b.turn&&(!pair(b.orders,x=>int(x,0,4))||!pair(b.pass,flag)||!pair(b.boost,flag)))return false;
+ if(!b.turn&&!['deploy','complete'].includes(b.phase)||b.turn&&b.phase==='deploy')return false;
+ if(b.result!==null&&!(b.result&&int(b.result.winner,-1,1)&&text(b.result.reason,64)&&pair(b.result.kp,score)))return false;
+ if(b.pod!=null&&(!pt(b.pod)||b.pod.savedBy!==null&&!ally(b.pod.savedBy)))return false;
+ if(b.pulse!=null&&(!pt(b.pulse)||!ally(b.pulse.target)||b.pulse.radius!==30||!int(b.pulse.damage,2,4)))return false;
+ if(b.phase==='act'&&!b.units.some(u=>u.side===b.actor&&u.hp&&!u.done))return false;
+ return true;
+}
+const commandKinds=['place','start','pass','order','charge','react','support','reinforce','burn','advance','repair','act','withdraw'];
+function recordedOrder(c,i){
+ const a=c?.action;
+ return !!a&&a.rev===i&&a.side===c.side&&side(c.side)&&commandKinds.includes(a.type)&&
+   text(c.summary,1024)&&int(c.turn,0,5)&&int(c.rng)&&(!a.p? a.p==null:pt(a.p))&&
+   ['unit','watch','target','priority'].every(k=>a[k]==null||int(a[k],0,15))&&
+   (a.ref==null||int(a.ref))&&(a.order==null||['mark','move','brace','steel'].includes(a.order))&&
+   (a.mode==null||['normal','advance','fall'].includes(a.mode))&&['counter','boost','rescue'].every(k=>a[k]==null||flag(a[k]))&&
+   (a.ability==null||['lance','screen'].includes(a.ability));
+}
+
+return {soundPosition,recordedOrder};
+})();
+// src/save.mjs
+const __m20=(()=>{
 const {enrol,validService,refits}=__m2;
 const { factions, sheets, weapons, shortName, maxHealth, perks }=__m1;
 const { siteOf, expedition, frames, difficulties, modules, active, slots, finds, services }=__m14;
-const { inBounds }=__m4;
+const {soundPosition,recordedOrder}=__m19;
 // One active expedition. Retain the previous checkpoint if the latest write is interrupted.
 const SAVE='voidhold.orison.2';
 const num=(n,lo=0,hi=0xffffffff)=>Number.isInteger(n)&&n>=lo&&n<=hi;
 const known=(m,k)=>typeof k==='string'&&Object.hasOwn(m,k);
 const unique=xs=>new Set(xs).size===xs.length;
 const cleanList=(xs,d)=>Array.isArray(xs)&&unique(xs)&&xs.every(k=>known(d,k));
-function rosterUnit(u,code){
- if(!known(sheets,u.key)||sheets[u.key].faction!==code||!num(u.id)||!num(u.n,1,20)||!num(u.xp)||!num(u.cost,1))return false;
- if(u.leader&&(!known(sheets,u.leader)||!sheets[u.leader].leader&&sheets[u.leader].section!=='Leader'||sheets[u.leader].faction!==code))return false;
+function rosterUnit(u,code,boss=false){
+ if(!u||!known(sheets,u.key)||sheets[u.key].faction!==code||!num(u.id)||!num(u.n,1,20)||!num(u.xp)||!num(u.cost,1))return false;
+ if(u.leader!==null&&(!known(sheets,u.leader)||!sheets[u.leader].leader&&sheets[u.leader].section!=='Leader'||sheets[u.leader].faction!==code))return false;
  const name=shortName(u.key);
- return [name,name+' I',name+' II'].includes(u.name)&&u.max===maxHealth(u)&&num(u.health,1,u.max)&&
-   typeof u.active==='boolean'&&cleanList(u.perks,perks)&&u.perks.length<=2&&Array.isArray(u.gear)&&u.gear.every(w=>known(weapons,w));
+ return (boss?['Crown Beast','Rift Crown','Glass Maw','Daystar','Iron Bell','Waybreaker']:[name,name+' I',name+' II']).includes(u.name)&&u.max===maxHealth(u)&&num(u.health,1,u.max)&&
+   typeof u.active==='boolean'&&cleanList(u.perks,perks)&&u.perks.length<=2&&Array.isArray(u.gear)&&u.gear.length<=40&&u.gear.every(w=>known(weapons,w));
 }
 function validRoute(r,expected){
  if(JSON.stringify(r.sector)!==JSON.stringify(expected.sector)||!num(r.system,0,r.sector.systems.length-1))return false;
@@ -2605,20 +2721,16 @@ function validBattle(r,b){
  const n=siteOf(r);if(!['deploy','orders','charge','reaction','act','complete'].includes(b.phase)||b.seed!==n.seed||b.biome!==n.biome||b.mission!==n.mission||b.name!==n.name)return false;
  if(!num(b.turn,0,5)||!num(b.rng)||!num(b.rev)||!num(b.actor,-1,1)||b.codes[0]!==r.code||b.codes[1]!==n.foe)return false;
  if((b.phase==='complete')!==!!b.result||(b.actor===-1)!==!!b.result||(b.phase==='reaction')!==!!b.reaction)return false;
- if(!Array.isArray(b.log)||!b.log.every(e=>typeof e.text==='string'&&num(e.turn,0,5)))return false;
- if(!num(b.units.length,3,16)||!b.units.every((u,i)=>u.id===i&&[0,1].includes(u.side)&&known(sheets,u.key)&&
-    sheets[u.key].faction===b.codes[u.side]&&u.code===b.codes[u.side]&&num(u.hp,0,u.max)&&inBounds(u,u)&&
-    u.models.every(m=>known(sheets,m.key)&&num(m.hp,1,sheets[m.key].stats.W)&&[...m.melee,...m.ranged].every(k=>known(weapons,k)))&&
-    u.hp===u.models.reduce((n,m)=>n+m.hp,0)))return false;
+ if(!soundPosition(b,r,rosterUnit))return false;
+ const refs=[...b.units.filter(u=>!u.side).map(u=>u.ref),...b.reserve.map(u=>u.id)];
+ if(refs.length!==r.army.length||!unique(refs))return false;
  // Earlier recordings contain no dossiers. Don't change the combat or replay snapshots on migration.
  if(![...b.units.filter(u=>!u.side),...(b.reserve||[])].every(u=>{
    const host=r.army.find(a=>a.id===(u.ref??u.id)&&a.key===u.key);
+   if(!host||!['name','leader','n','max','cost','xp','health','gear','perks'].every(k=>JSON.stringify(u[k])===JSON.stringify(host[k])))return false;
    return host&&(u.service===undefined?!host.service.kit&&!host.service.officer?.command:JSON.stringify(u.service)===JSON.stringify(host.service));
  }))return false;
  if(!active(r).every(a=>b.units.some(u=>!u.side&&u.ref===a.id&&u.key===a.key)))return false;
- if(!b.points.every(x=>num(x))||!b.cp.every(x=>num(x,0,10))||!num(b.support)||!Array.isArray(b.queue))return false;
- if(b.reaction&&(!b.units[b.reaction.unit]||!b.units[b.reaction.target]))return false;
- if(b.advance&&!b.units[b.advance.unit]?.hp)return false;
  return true;
 }
 // The live checkpoint wins over optional history. Old saves can still finish a fight.
@@ -2627,8 +2739,7 @@ function validTape(r,b){
    const {start,commands}=b.tape;
    return start?.phase==='deploy'&&start.rev===0&&!start.tape&&validBattle(r,start)&&
      Array.isArray(commands)&&commands.length===b.rev&&
-     commands.every((c,i)=>c?.action?.rev===i&&c.action.side===c.side&&num(c.side,0,1)&&
-       typeof c.action.type==='string'&&typeof c.summary==='string'&&num(c.turn,0,5)&&num(c.rng))&&
+     commands.length<=4096&&commands.every(recordedOrder)&&
      (!commands.length||commands.at(-1).rng===b.rng);
  }catch{return false;}
 }
@@ -2643,9 +2754,9 @@ function decode(raw){
    if(/[<>]/.test(JSON.stringify({r,b})))return null;
    r.offers??=[];r.relics??=[];r.refit??=null;
    if(r.refit!==null&&(!known(refits[r.code],r.refit)||!r.mods.includes(refits[r.code][r.refit].requires)))return null;
-   if(!validRoute(r,expedition(r))||!cleanList([...r.offers,...r.relics],finds)||!cleanList(r.mods,modules))return null;
+   if(!Array.isArray(r.log)||r.log.length>12||!Array.isArray(r.offers)||!Array.isArray(r.relics)||!validRoute(r,expedition(r))||!cleanList([...r.offers,...r.relics],finds)||!cleanList(r.mods,modules))return null;
    if(![r.arks,r.vp,r.alloy,r.maxHull,r.battles,r.wins,r.rev,r.nextId,r.cp,r.salvo,r.scan,r.sabotage].every(n=>num(n)))return null;
-   if(!num(r.hull,r.phase==='lost'?0:1,r.maxHull)||!Array.isArray(r.fallen)||!Array.isArray(r.army)||r.army.length>9||!r.army.every(u=>rosterUnit(u,r.code))||!unique(r.army.map(u=>u.id)))return null;
+   if(!num(r.hull,r.phase==='lost'?0:1,r.maxHull)||!Array.isArray(r.fallen)||r.fallen.length>256||!Array.isArray(r.army)||r.army.length>9||!r.army.every(u=>rosterUnit(u,r.code))||!unique(r.army.map(u=>u.id)))return null;
    for(const u of r.army)if(!Object.hasOwn(u,'service'))enrol(r,u);
    if(!r.fallen.every(u=>u&&typeof u.name==='string'&&typeof u.site==='string'&&num(u.xp)&&(!Object.hasOwn(u,'service')||known(sheets,u.key)&&validService(u))))return null;
    if(!r.army.every(validService)||!unique(r.army.map(u=>u.service.callsign.toLowerCase())))return null;
@@ -2673,7 +2784,7 @@ function storage(local){
 return {SAVE,decode,storage};
 })();
 // src/ai.mjs
-const __m20=(()=>{
+const __m21=(()=>{
 const { danger }=__m6;
 const { MISSIONS }=__m3;
 const { heavy, has, stat, weapons }=__m1;
@@ -2779,7 +2890,7 @@ function pilot(s){return {...decide(s),side:s.actor,rev:s.rev};}
 return {pilot};
 })();
 // src/space.mjs
-const __m21=(()=>{
+const __m22=(()=>{
 const { BIOMES, clamp, next }=__m3;
 
 // Artwork uses its own stream and never touches campaign or dice cursors.
@@ -2861,13 +2972,13 @@ function starfield(canvas){
 return {position,planetPixel,planet,globe,starfield};
 })();
 // src/chart-view.mjs
-const __m22=(()=>{
+const __m23=(()=>{
 const {BIOMES,MISSIONS}=__m3;
 const {theatres}=__m12;
 const {factions,groupsValue}=__m1;
 const {systemOf,siteOf,legCount,localLog,travelOptions,active,station,slots,incident,bounty,lossCost,intel,finds}=__m14;
 const {icon,sigil}=__m10;
-const {position,globe}=__m21;
+const {position,globe}=__m22;
 const {button,pad,esc}=__m11;
 
 const classLabel={battle:'Battle',dock:'Dry dock',event:'Signal',gate:'Blockade'};
@@ -3040,16 +3151,16 @@ function restore(root,memo){
 return {classLabel,mapName,badge,chartPoint,departure,contactState,jumpReview,chartView,announce,showDepth,remember,restore};
 })();
 // src/launch.mjs
-const __m23=(()=>{
+const __m24=(()=>{
 const {factions,starter,models,groupsValue,heavy}=__m1;
 const {frames,difficulties,systemOf,localLog,legCount,siteOf}=__m14;
-const {mapName}=__m22;
+const {mapName}=__m23;
 const {theatres}=__m12;
 const {MISSIONS,BIOMES}=__m3;
 const {buildButtons,rosterFor}=__m17;
 const {sigil,icon,cruiser}=__m10;
 const {insignia}=__m9;
-const {globe}=__m21;
+const {globe}=__m22;
 const {pattern,button,settings,token,esc,ib}=__m11;
 
 // Cut-metal logotype. Each letter has the same diagonal cuts as the gate emblem.
@@ -3128,7 +3239,7 @@ function setupView(v){
 return {titleView,fleets,nextChoice,setupView};
 })();
 // src/projection.mjs
-const __m24=(()=>{
+const __m25=(()=>{
 // The one coordinate source for the sector table. Rings, lanes and anchors share it;
 // type, hit boxes and world art are never passed through it.
 const modes=['table','flat'];
@@ -3171,13 +3282,13 @@ function graduations(mode){
 return {modes,plans,project,anchor,lane,graduations};
 })();
 // src/atlas.mjs
-const __m25=(()=>{
+const __m26=(()=>{
 const {theatres}=__m12;
 const {systemOf,localLog,legCount,services,cargo,active,slots,score,tally,act}=__m14;
 const {factions,sheets,models}=__m1;
 const {icon,cruiser}=__m10;
-const {globe}=__m21;
-const {anchor,lane,graduations,modes,plans}=__m24;
+const {globe}=__m22;
+const {anchor,lane,graduations,modes,plans}=__m25;
 const {button,choice,pad,token}=__m11;
 
 const points=n=>n.toLocaleString('en-US');
@@ -3298,19 +3409,19 @@ function atlas(v){
 return {passageReview,extractReview,atlas};
 })();
 // src/bridge.mjs
-const __m26=(()=>{
+const __m27=(()=>{
 const {unitFile}=__m18;
 const {insignia}=__m9;
 const {colours,historyLine,tree}=__m15;
 const {extraCP,extraCharge}=__m2;
 const {theatres}=__m12;
-const {atlas}=__m25;
-const {chartView,classLabel,badge}=__m22;
+const {atlas}=__m26;
+const {chartView,classLabel,badge}=__m23;
 const pinColor={battle:'#ffae81',dock:'#77e4d4',event:'#c0b0fd',gate:'#ffbf65'};
 const {factions,perks,perksFor,groupsValue,models,sheets,heavy,weapons}=__m1;
 const {systemOf,siteOf,logSite,active,station,slots,buyCost,lensCost,canPromote,price,options,effectText,incident,frames,modules,difficulties,score,cargo,officerCost,eligibleOfficer,contract,finds,tally}=__m14;
 const {icon,cruiser}=__m10;
-const {globe}=__m21;
+const {globe}=__m22;
 const {pattern,esc,button,token,label,segment,tags,pad,choice,settings,benefit}=__m11;
 
 const gains=fx=>`<div class="gains">${Object.entries(fx).map(([k,n])=>`<span class="${n<0?'red':''}">${effectText({[k]:n})}</span>`).join('')}</div>`;
@@ -3382,8 +3493,8 @@ function finalView(v){
 return {bridgeHeader,eventView,journal,mapView,manifestCard,promotion,finalView};
 })();
 // src/tactics.mjs
-const __m27=(()=>{
-const {formationData}=__m8;
+const __m28=(()=>{
+const {formationData,diceNotes}=__m8;
 const {insignia}=__m9;
 const {training,kits,scarName}=__m2;
 const { danger, pulseName }=__m6;
@@ -3392,7 +3503,7 @@ const { BIOMES, MISSIONS }=__m3;
 const { factions, sheets, heavy, has, weapons, perks }=__m1;
 const { icon, sigil }=__m10;
 const { active, siteOf, lossCost, bounty }=__m14;
-const { live, foe, engaged, cover, movement, gap, dist, counts, deployCheck, checkPath, reach, inch, damaged }=__m4;
+const { projected, live, foe, engaged, cover, movement, gap, dist, counts, deployCheck, checkPath, reach, inch, damaged }=__m4;
 const { preview, canFire, linked, rear }=__m5;
 const { chargers, reactors, canCharge, canCounter, canRescue, orders, orderable, ordersLeft, stepBudget, ready, profileHealth }=__m7;
 const { esc, button, ib, brand, settings, label, segment, tags, pips, pad }=__m11;
@@ -3400,7 +3511,7 @@ const phases={deploy:'Deployment',orders:'Orders',charge:'Charges',reaction:'Rea
 const selectable=s=>s.actor!==0?[]:s.phase==='orders'?orderable(s):s.phase==='charge'?chargers(s):s.phase==='reaction'?reactors(s):s.advance?[s.units[s.advance.unit]]:ready(s);
 function defaultOrders(s){return {id:selectable(s)[0]?.id??null,p:null,target:null,boost:false,priority:null,mode:s.advance?'advance':'normal',watch:null,counter:false,why:'',look:null,ability:null};}
 const source=v=>v.battle.units[v.plan.id];
-const proposed=v=>v.plan.p?{...source(v),...v.plan.p}:source(v);
+const proposed=v=>projected(source(v),v.plan.p);
 const targetOf=v=>v.battle.units[v.plan.target];
 const pickAt=(s,p)=>live(s).filter(u=>dist(u,p)<=u.r+1).sort((a,b)=>dist(a,p)-dist(b,p))[0];
 function fireOptions(v){const d=v.plan;return {boost:d.boost,mode:d.mode,cost:d.p&&source(v)?checkPath(v.battle,source(v),d.p,d.mode,stepBudget(v.battle,source(v))).cost:0};}
@@ -3440,13 +3551,15 @@ function targetList(v){
  if(!['charge','act'].includes(s.phase))return [];
  return foe(s,a).filter(u=>!reason(v,u));
 }
+const friendlyRows=s=>s.units.filter(u=>!u.side);
+const friendlySlot=(s,number)=>friendlyRows(s)[number-1]?.id;
 function roster(v){
  const s=v.battle,d=v.plan,list=selectable(s);
- return `<div class="squadbar">${s.units.filter(u=>!u.side).map((u,i)=>button('unit',`${insignia(u)}<span class="number">${!u.hp?'×':u.broken?'!':u.done?'✓':i+1}</span><span class="rank-name"><b>${esc(u.service?.callsign||u.name)}</b><small>${!u.hp?'Destroyed':u.order?orders[u.order][0]:u.done?'Spent':u.broken?'Broken':u.shaken?'Shaken':u.declared?'Declared':u.hp+' W'}</small>${segment(u.hp,u.max)}</span>`,u.id,(u.id===d.id?'chosen ':'')+(!list.includes(u)?'dim':''),!u.hp,`${u.service?.callsign?u.service.callsign+' · ':''}${u.name} · ${u.hp}/${u.max} W`)).join('')}</div>`;
+ return `<div class="squadbar">${friendlyRows(s).map((u,i)=>button('unit',`${insignia(u)}<span class="number">${!u.hp?'×':u.broken?'!':u.done?'✓':i+1}</span><span class="rank-name"><b>${esc(u.service?.callsign||u.name)}</b><small>${!u.hp?'Destroyed':u.order?orders[u.order][0]:u.done?'Spent':u.broken?'Broken':u.shaken?'Shaken':u.declared?'Declared':u.hp+' W'}</small>${segment(u.hp,u.max)}</span>`,u.id,(u.id===d.id?'chosen ':'')+(!list.includes(u)?'dim':''),!u.hp,`${u.service?.callsign?u.service.callsign+' · ':''}${u.name} · ${u.hp}/${u.max} W`)).join('')}</div>`;
 }
 function forecast(s,a,b,opt){
  const p=preview(s,a,b,opt);
- return `<div class="forecast"><span>${p.dice} <small>dice</small></span><span>${p.expected.toFixed(1)} <small>avg W</small></span><span>${Math.round(100*p.kill)}% <small>destroy</small></span></div><div class="volleys">${p.list.map(g=>`<span>${g.n} × ${g.name} · ${g.auto?'auto':g.threshold+'+'} hit / ${g.save===7?'no':g.save+'+'} save${g.cover?' · cover':''}</span>`).join('')}</div>`;
+ return `<div class="forecast"><span>${p.dice} <small>dice</small></span><span>${p.expected.toFixed(1)} <small>avg W</small></span><span>${Math.round(100*p.kill)}% <small>destroy</small></span></div><div class="volleys">${diceNotes(p)?`<small class="dice-notes">${diceNotes(p)}</small>`:''}${p.list.map(g=>`<span>${g.n} × ${g.name} · ${g.auto?'auto':g.threshold+'+'} hit / ${g.save===7?'no':g.save+'+'} save${g.cover?' · cover':''}</span>`).join('')}</div>`;
 }
 const prompt=(title,text)=>`<h3>${title}</h3><p class="hint">${text}</p>`;
 const row=html=>`<div class="buttonstrip">${html}</div>`;
@@ -3515,8 +3628,8 @@ function turnSummary(s){
  ${s.log.filter(x=>x.turn===e.turn&&['combat','pulse','warning','lance','rescue','forge'].includes(x.kind)).map(x=>`<p class="gold">${esc(x.text)}</p>`).join('')}
  </div>`).join('')}</div>`;
 }
-function battleLog(s){return `<div class="ledger">${s.log.slice().reverse().map(e=>`<div><div class="micro ${e.side===1?'red':'accent'}">${e.turn?'Turn '+e.turn:'Landing'} ${e.kind||''}</div><b>${esc(e.text)}</b>
- ${e.rolls?`<p>${e.hits}/${e.dice} hits · ${e.saved} saved · ${e.loss} ${e.loss===1?'wound':'wounds'} removed</p>`+e.rolls.map(r=>`<div class="rollrow"><small>${r.name} · ${r.auto?'auto-hit':'hit on '+r.threshold+'+'}</small>${r.auto?'':pips(r.dice,r.threshold)}${r.rerolls.length?`<small>Re-rolls: ${r.rerolls.map(([i,d])=>d+'→'+r.dice[i]).join(' · ')}</small>`:''}${r.saves.length?'<small>Armour rolls (– means no save)</small>'+pips(r.saves.map(([n])=>n),(_,i)=>r.saves[i][0]>=r.saves[i][1]):''}<small>${r.damage.length?'Damage rolled → applied: '+r.damage.map(([a,b])=>a+'→'+b).join(' / '):''}</small></div>`).join(''):''}
+function battleLog(s){return `<div class="ledger">${s.log.slice().reverse().map(e=>`<div><div class="micro ${e.side===1?'red':'accent'}">${e.turn?'Turn '+e.turn:'Landing'} ${esc(e.kind||'')}</div><b>${esc(e.text)}</b>
+ ${e.rolls?`<p>${e.hits}/${e.dice} hits · ${e.saved} saved · ${e.loss} ${e.loss===1?'wound':'wounds'} removed</p>`+e.rolls.map(r=>`<div class="rollrow"><small>${esc(r.name)} · ${r.auto?'auto-hit':'hit on '+r.threshold+'+'}</small>${r.auto?'':pips(r.dice,r.threshold)}${r.rerolls.length?`<small>Re-rolls: ${r.rerolls.map(([i,d])=>d+'→'+r.dice[i]).join(' · ')}</small>`:''}${r.saves.length?'<small>Armour rolls (– means no save)</small>'+pips(r.saves.map(([n])=>n),(_,i)=>r.saves[i][0]>=r.saves[i][1]):''}<small>${r.damage.length?'Damage rolled → applied: '+r.damage.map(([a,b])=>a+'→'+b).join(' / '):''}</small></div>`).join(''):''}
  ${e.ledger?`<small>Eligible formations (you : enemy) · ${e.ledger.map((o,i)=>'ABC'[i]+' '+o.occupants.join(':')).join(' / ')}</small>`:''}</div>`).join('')}</div>`;}
 function debrief(v){
  const s=v.battle,z=s.result,won=z.winner===0,r=v.run,n=v.practice?null:siteOf(r);
@@ -3550,7 +3663,7 @@ function battleView(v){
  <div class="viewfinder"><canvas id="field" width="1760" height="1200" tabindex="0" role="application" aria-label="Battlefield. Choose units on the roster. Use arrow keys and enter to pick a destination."></canvas></div>
  ${roster(v)}</div>
  <aside class="commandpost slab">${opponents(s)}<div class="spread playline"><span class="micro ${s.actor===1?'red':'accent'}">${s.result?'Report':s.actor?'Enemy':v.auto?'XO':'You'} / ${phases[s.phase]}</span>
- <div class="line">${!s.result&&live(s).length>1?button('compare','Compare','','compare-button'):''}${!s.result?`${button('speed',v.pref.speed==='step'?'Step':`${v.pref.speed}×`)}${button('auto',v.auto?icon('pause')+' Stop':'Auto','',v.auto?'chosen':'')}`:''}${ib('history','die','Dice log')}</div></div>
+ <div class="line">${!s.result&&live(s).length>1?button('compare','Compare','','compare-button'):''}${!s.result?`${button('speed',v.pref.speed==='step'?'Step':`${v.pref.speed}×`,'','',false,'Change speed · '+(v.pref.speed==='step'?'Manual step':v.pref.speed+'×'))}${button('auto',v.auto?icon('pause')+' Stop':'Auto','',v.auto?'chosen':'',false,v.auto?'Stop automatic play':'Hand orders to your executive officer')}`:''}${button('history',icon('die')+' Rolls','','roll-access',false,'Dice log')}</div></div>
  ${pulseBanner(v)}
  ${s.result?debrief(v):`<section class="cmd">${controls(v)}${d.why?`<p class="red">${esc(d.why)}</p>`:''}</section>`}
  <div id="readout" role="status">${d.why||mission.desc}</div>
@@ -3564,10 +3677,10 @@ function battleView(v){
  ${!s.result?button('withdraw',v.practice?'End skirmish':'Withdraw from battle','','quiet leave'):''}</aside></main></div>`;
 }
 
-return {selectable,defaultOrders,source,proposed,targetOf,pickAt,fireOptions,pickUnit,reason,nominate,plan,targetList,roster,turnSummary,battleLog,battleView};
+return {selectable,defaultOrders,source,proposed,targetOf,pickAt,fireOptions,pickUnit,reason,nominate,plan,targetList,friendlySlot,roster,turnSummary,battleLog,battleView};
 })();
 // src/miniatures.mjs
-const __m28=(()=>{
+const __m29=(()=>{
 const {factions,sheets,heavy,has,flies,stat}=__m1;
 const {clamp,next}=__m3;
 const {models}=__m1;
@@ -3698,7 +3811,7 @@ function portraits(root){
 return {pens,squad,portraits};
 })();
 // src/markers.mjs
-const __m29=(()=>{
+const __m30=(()=>{
 const {clamp}=__m3;
 const {dist,live}=__m4;
 
@@ -3735,11 +3848,11 @@ function zoneTag(u,r,obstacles){
 return {typeSize,pins,zoneTag};
 })();
 // src/conditions.mjs
-const __m30=(()=>{
+const __m31=(()=>{
 // Cosmetic system fields live in world space and use a stream separate from combat rolls.
 const {next}=__m3;
-const {zoneTag}=__m29;
-const {pens}=__m28;
+const {zoneTag}=__m30;
+const {pens}=__m29;
 const {whiteout}=__m5;
 const snow=[];
 const random={rng:6742};
@@ -3773,18 +3886,18 @@ function fogRange(g,u,obstacles){
 return {conditions,fogRange};
 })();
 // src/board.mjs
-const __m31=(()=>{
+const __m32=(()=>{
 const { clamp, next, MISSIONS }=__m3;
 const { heavy }=__m1;
 const { live, gap, inch, dist, dropDepth, deployCheck, checkPath, boxDist, inside, cover, obstruction, reach, landing, counts, engaged }=__m4;
 const { stepBudget }=__m7;
-const { source, proposed, targetOf, pickAt, reason, selectable, targetList, fireOptions }=__m27;
+const { source, proposed, targetOf, pickAt, reason, selectable, targetList, fireOptions }=__m28;
 const { rangeOf, whiteout }=__m5;
-const {conditions,fogRange}=__m30;
+const {conditions,fogRange}=__m31;
 const { weapons }=__m1;
 const { danger }=__m6;
-const { pins, typeSize }=__m29;
-const { pens, squad }=__m28;
+const { pins, typeSize }=__m30;
+const { pens, squad }=__m29;
 
 const colors=['#7df5ce','#ff9977','#ffcf78'];
 const palette={ash:['#67504a','#352f38','#b57556'],ice:['#597785','#30465e','#a9ddeb'],moss:['#4d685e','#293b3e','#709c70'],dust:['#856d51','#463536','#ceae7f'],violet:['#665478','#2e2d48','#c792db'],tide:['#32616c','#223547','#79b6ae']};
@@ -3948,7 +4061,7 @@ function drawBoard(v,canvas=document.getElementById('field')){
     const dest=d.p||(!unit&&!d.target&&p);if(dest){
       const why=s.phase==='deploy'?deployCheck(s,a,dest):checkPath(s,a,dest,d.mode,stepBudget(s,a)).err,col=why||danger(s,{...a,...dest})?'#ff8f7c':colors[0];
       line([[a.x,a.y],[dest.x,dest.y]],ink,1.7);line([[a.x,a.y],[dest.x,dest.y]],col,.87);ring(dest.x,dest.y,a.r,col+'2f',col,.7);
-      if(d.p){g.globalAlpha=.79;at(dest.x,dest.y,a.face===1?0:Math.PI,1,()=>squad(g,a));g.globalAlpha=1;}
+      if(d.p){g.globalAlpha=.79;at(dest.x,dest.y,t.face===1?0:Math.PI,1,()=>squad(g,t));g.globalAlpha=1;}
     }
   }
   if(!d.target)for(const b of targetList(v)){g.setLineDash([3,2.2]);ring(b.x,b.y,b.r+2,null,'#ffe9af',.9);g.setLineDash([]);}
@@ -3991,7 +4104,7 @@ function drawBoard(v,canvas=document.getElementById('field')){
 return {boundCamera,boardPoint,cursorText,drawBoard};
 })();
 // src/audio.mjs
-const __m32=(()=>{
+const __m33=(()=>{
 // Synth voices, triggered by user interaction only. No downloads or background soundtrack.
 let context;
 function sound(event,enabled=true){
@@ -4022,7 +4135,7 @@ function sound(event,enabled=true){
 return {sound};
 })();
 // src/timeline.mjs
-const __m33=(()=>{
+const __m34=(()=>{
 const {step}=__m7;
 
 // Re-run commands on an isolated position, not the live state. No snapshot includes another tape.
@@ -4053,11 +4166,11 @@ function inspectStep(s,index){
 return {timeline,inspectStep};
 })();
 // src/replay-view.mjs
-const __m34=(()=>{
-const {timeline,inspectStep}=__m33;
+const __m35=(()=>{
+const {timeline,inspectStep}=__m34;
 const {button,esc,ib}=__m11;
 const {icon}=__m10;
-const {drawBoard,boundCamera}=__m31;
+const {drawBoard,boundCamera}=__m32;
 const {clamp}=__m3;
 const {danger,pulseName}=__m6;
 const {live}=__m4;
@@ -4177,7 +4290,7 @@ function openReplay(s,modal,show){
 return {openReplay};
 })();
 // src/optics.mjs
-const __m35=(()=>{
+const __m36=(()=>{
 const {factions}=__m1;
 
 // Fixed identification hues. Signal, warning and breach colours live in optics.css and never follow these.
@@ -4209,7 +4322,7 @@ function opticsPanel(optics){
 return {rays,readOptics,rayFor,flatProjection,applyOptics,opticsPanel};
 })();
 // src/app.mjs
-const __m36=(()=>{
+const __m37=(()=>{
 const {filesFor,orderBook,chooseFile,fieldKit}=__m18;
 const {groupDeploy,moveToBeacon}=__m8;
 const {dossier,nameFields}=__m15;
@@ -4219,23 +4332,23 @@ const { factions, starter, group, sheets, heavy }=__m1;
 const { systemOf, services, expedition, travelOptions, act, options, briefing, resolveBattle, active, slots, siteOf, score, intel, lossCost, frames, contract }=__m14;
 const { musterView, rosterFor }=__m17;
 const { muster, modify, listIssues }=__m16;
-const { storage }=__m19;
+const { storage }=__m20;
 const { step, quick, begin, report, canCounter, dropSites }=__m7;
 const { live, deployCheck, engaged }=__m4;
-const { pilot }=__m20;
-const {titleView,setupView,nextChoice}=__m23;
-const { mapView, eventView, finalView, journal, manifestCard, promotion }=__m26;
-const { defaultOrders, battleView, battleLog, turnSummary, source, targetOf, pickUnit, nominate, plan, pickAt, selectable }=__m27;
+const { pilot }=__m21;
+const {titleView,setupView,nextChoice}=__m24;
+const { mapView, eventView, finalView, journal, manifestCard, promotion }=__m27;
+const { defaultOrders, battleView, battleLog, turnSummary, source, targetOf, friendlySlot, pickUnit, nominate, plan, pickAt, selectable }=__m28;
 const { button, ib, esc, pad }=__m11;
 const { icon }=__m10;
-const { starfield, planet }=__m21;
-const { portraits }=__m28;
-const { drawBoard, cursorText, boardPoint, boundCamera }=__m31;
-const { sound }=__m32;
-const { openReplay }=__m34;
-const { readOptics, applyOptics, opticsPanel }=__m35;
-const { extractReview, passageReview }=__m25;
-const { jumpReview, announce, showDepth, remember, restore }=__m22;
+const { starfield, planet }=__m22;
+const { portraits }=__m29;
+const { drawBoard, cursorText, boardPoint, boundCamera }=__m32;
+const { sound }=__m33;
+const { openReplay }=__m35;
+const { readOptics, applyOptics, opticsPanel }=__m36;
+const { extractReview, passageReview }=__m26;
+const { jumpReview, announce, showDepth, remember, restore }=__m23;
 
 const app=document.querySelector('#app'),modal=document.querySelector('#modal'),feedback=document.querySelector('#feedback');
 const metaKey='voidhold.bridge.2';
@@ -4319,16 +4432,16 @@ function manual(){show('Field manual',`<p><b>The Orison Run.</b> Cross seven lin
 <p>Before battle, use Left wing, Spearhead or Right wing to deploy everyone at once. Adjust any position or Reset. In an activation, pick A, B or C to preview an approach toward a beacon. You can still aim, cancel or move manually. Only a confirmed activation spends the move.</p>
 <h3>On the table</h3><p>Teal is you, orange is the enemy. Select a formation and place it inside the drop strip, or keep its starting position. One circular base acts as a unit. Each figure carries its own wounds. A crown marks an attached officer or the final guardian. W = wounds, CP = command points, VP = victory points.</p>
 <p><b>Control.</b> A steady unit within 3″ of a beacon counts once. The larger force takes it. Ties and empty beacons keep their previous owner. Check control every turn, score from turn 2. Wipe all opposing non-broken units to win early. After turn 5, VP wins, then points of units destroyed or broken, then draw.</p>
-<p><b>Charges.</b> From turn 2 declare before moving. Reach is Move, measured edge to edge. Pass closes new declarations but you can still react. Overwatch costs 1 CP and fires on natural sixes, once per formation. Counter-charge is free in reach. Charges resolve in order. Each successful charging fighter gains one attack; a broken target is removed instead.</p>
+<p><b>Charges.</b> From turn 2 declare before moving. Reach is Move, measured edge to edge. Pass closes new declarations but you can still react. Overwatch costs 1 CP, once per formation. Normal guns hit only on natural sixes; Torrent weapons hit automatically, including during Overwatch. Counter-charge is free in reach. Charges resolve in order. Each successful charging fighter gains one attack; a broken target is removed instead.</p>
 <p><b>Orders.</b> Assign a free order each round within 12″ of your officer (18″ for Freehold). Select its recipient on the table or roster. Spend CP on Overwatch, a volley (+1 die per weapon profile), or damage control for vehicles. Gain 1 CP each turn.</p>
 <p><b>Activations.</b> Alternate one formation at a time. Move by selecting a dot or a clear point. Pick a target and confirm, move only, or hold. Advance commits the squad to a D3″ bonus and assault weapons only at −1 to hit. Advance and falling back prevent a charge next turn. Heavy units can fire on retreat. Orbital support is free of CP and does not use the activation. Once per battle, trade 2 hull for one extra orbital charge with an emergency burn. From the support menu, land a reserve into a vacant drop berth before turn 5. It costs one charge, arrives spent and fights on the next turn.</p>
 <p><b>Combat.</b> A D6 must meet the hit threshold. A save stops a hit. Penetration raises the required save; cover lowers it. Damage stops at each model. Forecasts show expected wounds and wipe chance, not guaranteed outcomes. All engaged fighters strike simultaneously at round end. The losing group tests on 2D6 against Nerve minus the margin (max −3). Failures break and flee or, for heavy units, become Shaken. Rally a broken unit on its next activation. Shaken units shoot at −1 and recover after activation.</p>
 <p><b>Gate pulse.</b> In a blockade battle, the guardian marks a fixed 3″ circle before orders. The blast hits after melee, before scoring. Move your centre outside it, Brace, use an orbital screen or destroy the guardian. Scout: turn 3, 2 wounds. Captain: turns 2 and 4, 3 wounds. Eclipse: turns 2–5, 4 wounds.</p>
 <p><b>Terrain.</b> A solid bunker blocks movement and sight. Ruins block shots through but not into them, give cover and double movement cost. Low yellow barriers give nearby infantry cover. Rough areas slow movement. Shots from the rear of a vehicle gain 1 penetration. Drag to pan when zoomed. Use + / − or the wheel to zoom.</p>
 <h3>Service records</h3><p>Forces → Service record: name crews, fit one 2-alloy kit and choose an officer specialty after a steady return. Rescue an ark, earn two kills or survive a victorious gate to receive honours. Survive fresh damage at or below a quarter strength and your automatic healing falls by 1 permanently. See the living and fallen in Log. Cruiser lets you convert a module into one of two permanent fleet specialisations for 3 alloy.</p>
-<h3>Controls</h3><p>1–6 select formations, Esc cancels a draft. With the board focused, arrows move the cursor; Shift nudges it, Enter selects. Switch 1× to 2×, 4× or Step to control enemy pacing. Auto hands the battle to your executive officer until you stop it. Open the dice log to see each roll. Replay lets you review orders or play a battle back without changing the live result. Review before returning to orbit. Campaign actions autosave locally; a skirmish is separate.</p>
+<h3>Controls</h3><p>1–9 select your formations by roster position, including reserves that have landed; Esc cancels a draft. With the board focused, arrows move the cursor; Shift nudges it, Enter selects. Switch 1× to 2×, 4× or Step to control enemy pacing. Auto hands the battle to your executive officer until you stop it. Open the dice log to see each roll. Replay lets you review orders or play a battle back without changing the live result. Review before returning to orbit. Campaign actions autosave locally; a skirmish is separate.</p>
 ${playing()?v.battle.codes.map(c=>`<h3>${factions[c].name}</h3><p>${factions[c].benefit}</p>`).join(''):''}`);}
-function menu(){show('Command deck',`${button('close','Continue','','primary go')}${button('help','Field manual','','go')}${button('sound',v.pref.sound?'Mute effects':'Enable effects','','go')}${button('records','Flight records','','go')}${v.screen!=='title'?button('home','Return to title','','go'):''}${opticsPanel(v.pref.optics)}<p>${failedSave?'Local saving is disabled. Stay in this tab.':'Campaign progress saves automatically in this browser.'} Skirmishes are not saved.</p><small>VOIDHOLD · Orison 0.4.2 / Data Slate</small>`);}
+function menu(){show('Command deck',`${button('close','Continue','','primary go')}${button('help','Field manual','','go')}${button('sound',v.pref.sound?'Mute effects':'Enable effects','','go')}${button('records','Flight records','','go')}${v.screen!=='title'?button('home','Return to title','','go'):''}${opticsPanel(v.pref.optics)}<p>${failedSave?'Local saving is disabled. Stay in this tab.':'Campaign progress saves automatically in this browser.'} Skirmishes are not saved.</p><small>VOIDHOLD · Orison 0.4.3 / Data Slate</small>`);}
 function enterBattle(s,practice=false){
  v.practice=practice;v.battle=s;v.plan=defaultOrders(s);v.hover=null;v.grid=null;v.range=false;v.zoom=1;v.camera={x:220,y:150};v.keyboard=false;page('game');
 }
@@ -4634,7 +4747,7 @@ document.addEventListener('keydown',e=>{
    return;
  }
  if(e.key==='Escape'){v.auto=false;v.plan=defaultOrders(v.battle);v.hover=null;render();return;}
- if(/^[1-6]$/.test(e.key)&&!v.auto){pickUnit(v,Number(e.key)-1);render();return;}
+ if(/^[1-9]$/.test(e.key)&&!v.auto){const id=friendlySlot(v.battle,Number(e.key));if(id!=null){pickUnit(v,id);render();}return;}
  if(e.key==='+'||e.key==='-'){zoom(v.zoom+(e.key==='+'?.5:-.5),source(v));return;}
  if(e.target.id!=='field')return;
  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
