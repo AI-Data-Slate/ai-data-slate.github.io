@@ -323,6 +323,7 @@ async function skirmish(page) {
     await click(page, '#guide [data-guide="close"]');
     await click(page, '.file-hero .chief-print');
     assert.equal(await page.evaluate(guidePrint), "sl_captain");
+    assert.equal(await page.evaluate('document.querySelector(".guide-art figcaption [data-key]").dataset.key'), "sl_tactical");
     assert.equal(await page.evaluate(`!!${canvas}`), false, "officer starts still");
     assert.equal(await page.evaluate(`!!document.querySelector('${moving}')`), true, "officer can play");
     await click(page, moving);
@@ -563,7 +564,101 @@ async function warfront(page) {
   assert.match(await page.evaluate('document.querySelector(".dispatch51").textContent'), /Raid blocked/);
   await play("war-commit");
   assert.equal(JSON.parse(await page.evaluate(archive)).counterfire, true);
+  await reliefWing(page, archive);
   assert.equal(await page.evaluate(saveExpr), story, "crossing exercises must leave the convoy intact");
+}
+
+// Exercise the current standalone file in both delivery modes. Never create
+// checkpoints from a fixture or invoke game internals through the browser.
+async function reliefWing(page, archive) {
+  const play = gameControls(page);
+  const snapshot = () => page.evaluate(archive);
+  const text = (selector) => page.evaluate(`document.querySelector('${selector}').innerText`);
+  const close = () => click(page, '#modal > .spread [data-action="close"]');
+  const resume = async () => {
+    const before = await snapshot();
+    await page.send("Page.reload", {ignoreCache: true});
+    await page.waitFor('!!document.querySelector("[data-action=warfront]")', "return to game");
+    await play("warfront");
+    assert.equal(await snapshot(), before, "reload must reproduce the checkpoint");
+  };
+  const commit = async (turns) => {
+    for (let i = 0; i < turns; i++) {
+      await play("war-review");
+      await play("war-commit");
+    }
+  };
+  await play("war-muster");
+  await play("war-scenario", "0");
+  await play("confirm");
+  const fresh = await snapshot();
+  await play("war-review");
+  assert.equal(await page.evaluate('!!document.querySelector("[data-action=war-wing]")'), true, "air wing is reachable");
+  await play("war-wing");
+  assert.match(await text(".air-desk"), /Block 4 W/);
+  await click(page, '[data-flight="1:screen"] .air-print');
+  assert.equal(await page.evaluate('document.querySelector(".guide-folio").dataset.current'), "sl_breacher");
+  assert.equal(await page.evaluate('!!document.querySelector("[data-guide=motion]")'), true);
+  await click(page, '#guide [data-guide="close"]');
+  await play("war-flight", "1:strike");
+  assert.equal(await snapshot(), fresh, "a preview is not a turn");
+  await play("war-commit");
+  await resume();
+  await play("war-film");
+  await page.waitFor('Number(document.querySelector("#seek")?.max) > 2', "opening replay");
+  await play("rewind");
+  await play("next-frame");
+  await play("next-frame");
+  assert.match(await text("#playback-info"), /Raid → your Breacher · 4 W/);
+  await close();
+
+  await play("war-muster");
+  await page.evaluate('document.getElementById("salt-flank").value = "works"');
+  await click(page, '.salt-custom summary');
+  await play("war-relief");
+  await play("war-swap");
+  assert.equal(await page.evaluate('document.querySelector(".wing-pair .unit-paint").dataset.print'), "dc_cabal_lord");
+  await play("war-swap");
+  await play("war-change");
+  await play("confirm");
+  await commit(1);
+  await resume();
+  assert.equal(await page.evaluate('document.querySelector(".landmark.flying").dataset.value'), "2");
+  await commit(4);
+  const saved = await snapshot();
+  assert.deepEqual(JSON.parse(saved).orders.map((o) => o.station), [1, 2, 1, 0, 1]);
+  await play("war-study");
+  await click(page, '[data-study="turn"][data-n="2"]');
+  await click(page, '[data-study="wing"][data-n="0"][data-choice="strike"]');
+  assert.match(await text(".alt-score"), /Victory 2–1.*Defeat 1–2/is);
+  assert.match(await text(".alt-changed"), /Cinderworks/);
+  await close();
+  assert.equal(await snapshot(), saved);
+
+  for (const [seed, turns] of [[293, 4], [301, 5]]) {
+    await play("war-muster");
+    await click(page, '.salt-custom summary');
+    await page.evaluate(`(() => {
+      document.getElementById("salt-our").value = "XB";
+      document.getElementById("salt-their").value = "SL";
+      document.getElementById("salt-seed").value = "${seed}";
+      document.getElementById("salt-flank").value = "pass";
+    })()`);
+    await play("war-change");
+    await play("confirm");
+    await commit(turns);
+    const record = await snapshot();
+    await play("war-study");
+    if (seed === 293) {
+      await click(page, '[data-study="wing"][data-n="0"][data-choice="strike"]');
+      assert.match(await text(".alt-result .alt-method"), /T2: wing rested.*T5: extra turn/s);
+    } else {
+      await click(page, '[data-study="plan"][data-n="1"][data-choice="hold"]');
+      assert.match(await text(".alt-result .alt-method"), /Trial ended on turn 4/);
+    }
+    await close();
+    assert.equal(await snapshot(), record, "rehearsal is read-only");
+  }
 }
 
 // The Pyre Tank and its friendly screen leave a very narrow approach beside a

@@ -1863,6 +1863,85 @@ dialog:has(.second) button,dialog:has(#trial-title)>.spread button{min-height:44
 }
 
 </style>
+<style>
+/* The change-flight control belongs beside Edit, not beside a combat button.
+   Keep the previous Edit → Send tab order and ample space for all three. */
+.salt .dispatch51 footer .wing-call{border-color:var(--ray);color:var(--ray);font-weight:680;min-width:86px;font-size:14px;min-height:44px;padding-inline:9px;white-space:nowrap}
+@media(max-width:740px),(max-height:460px){
+ .salt .dispatch51 footer>span{display:none}
+ .salt .dispatch51 footer{gap:6px}
+ .salt .dispatch51 footer button{min-width:52px;font-size:14px;padding-inline:7px;min-height:44px;white-space:nowrap}
+ .salt .dispatch51 footer button.primary{min-width:105px}
+ .salt .dispatch51 footer button.wing-call{min-width:76px}
+}
+@media(min-width:550px) and (max-height:445px){
+ .salt.checking .dispatch51 footer button{min-width:54px;font-size:13px;padding-inline:6px}
+ .salt.checking .dispatch51 footer button.primary{min-width:96px}
+ .salt.checking .dispatch51 footer button.wing-call{min-width:74px}
+}
+@media(max-width:390px){.salt .landmark .incoming .echelons i{width:6px}.salt .landmark .incoming .echelons{gap:1.5px}}
+#guide .guide-host{text-align:left;overflow-wrap:anywhere;max-width:100%;white-space:normal;line-height:1.12}
+#guide .guide-host small{display:block;font:600 11px/1.35 var(--mono);text-transform:uppercase;color:var(--fleet)}
+.second .alt-result .alt-changed{border-top-color:var(--amber);box-shadow:inset 0 3px #f6bf551a;background:linear-gradient(160deg,#4b391977,transparent 63%),var(--plate)}
+.second .alt-changed h3 small{color:var(--amber)}
+.second .alt-person{display:flex;align-items:center;gap:9px;text-align:left;padding:3px 6px 3px 3px;background:#06120d88;text-transform:none;letter-spacing:0;font:500 14px/1.3 system-ui;white-space:normal}
+.second .alt-person .unit-paint{width:42px}
+.second .alt-person span:last-child{overflow-wrap:anywhere;min-width:0}
+#modal:has(.air-desk){width:min(990px,96vw);max-height:96dvh;padding:0 clamp(12px,2.6vw,28px) 14px;overflow:auto;border:1px solid var(--rule);border-top:2px solid var(--ray);background:radial-gradient(ellipse at top left,#17352b,var(--vacuum) 68%);scroll-padding-top:70px}
+#modal:has(.air-desk)>.spread{position:sticky;top:0;z-index:1;gap:8px;margin:0;background:var(--glass);border-bottom:1px solid var(--rule);padding:6px 0}
+#modal:has(.air-desk)>.spread h2{font:670 clamp(20px,3vw,29px)/1.22 var(--d);margin:0}
+#modal:has(.air-desk) button{min-height:44px;min-width:44px;border-radius:2px;white-space:normal;font-size:14px;line-height:1.25}
+#modal:has(.air-desk) button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.air-desk{color:var(--text);font:500 15px/1.4 system-ui,sans-serif;--air-ink:#f5efdd}
+.air-desk>p{margin:14px 0;font-size:15px;color:var(--prose)}.air-desk strong{color:var(--amber)}
+.air-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.air-posts section{display:flex;flex-direction:column;gap:8px;border-top:2px solid var(--rule);padding:12px;background:#0e241de6;min-width:0;margin:0}
+.air-posts section:has([aria-pressed=true]){border-color:var(--amber);box-shadow:inset 0 0 0 1px #e5ba5844;background:#192b1ee6}
+.air-posts section.grounded{background:#0a1716;border-color:var(--rule-dim)}
+.air-desk section h3{font:670 19px/1.2 var(--d);color:var(--air-ink);margin:0 0 4px}
+.air-desk section p{font:540 13px/1.27 system-ui;margin:0;color:var(--prose)}
+.air-desk section.grounded p{color:var(--amber)}.air-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;flex:1}
+.air-option{display:flex;flex-direction:column;gap:5px;min-width:0}
+#modal .air-desk button.air-print{display:flex;flex-direction:column;align-items:start;width:100%;gap:5px;text-align:left;border:1px solid transparent;background:#0000;padding:0 0 6px;color:var(--air-ink);font:600 13px/1.25 system-ui}
+#modal .air-desk button.air-print:hover{border-color:var(--ray)}.air-option .unit-paint{width:100%;max-width:118px;align-self:center}.air-option small{display:block;font:600 13px/1.38 var(--mono);color:var(--ray)}
+.air-option:has(.air-print+.air-print) .unit-paint{max-width:68px}
+
+.air-desk [data-action=war-flight]{display:grid;gap:2px;width:100%;padding:8px 3px;align-content:center;justify-items:center;color:#aeefcc;border:1px solid #5f9680;background:#0a1c17;margin-top:auto}
+.air-desk [data-flight$=strike] [data-action=war-flight]{color:#ffb493;border-color:#bd7c60}
+.air-desk [data-action=war-flight] span{font:560 13px/1.32 var(--mono)}
+#modal .air-desk [aria-pressed=true]{background:#46331d;color:var(--amber);border-color:var(--amber);box-shadow:inset 0 -2px var(--amber)}
+#modal .air-desk [data-action=war-flight]:hover{background:#184432;color:#e4fff0;border-color:#b3ffdf}
+.air-return{display:flex;gap:16px;align-items:center;justify-content:space-between;color:var(--prose);font-size:14px;margin-top:12px}
+.air-return nav{display:flex;flex:none;gap:8px}.air-return button{padding-inline:10px}
+.air-return span{max-width:64ch}.air-desk section .air-threat{color:#ffbf97}
+@media(min-width:816px){#modal .air-desk button.air-print{font-size:14px;align-items:center;text-align:center}.air-desk section p{font-size:14px}}
+@media(max-width:815px){
+ .air-posts{grid-template-columns:1fr;gap:7px}.air-desk section{display:grid;grid-template-columns:minmax(133px,.5fr) minmax(0,1.5fr);gap:8px;padding:9px;align-items:center}
+ #modal .air-desk button.air-print{flex-direction:row;align-items:center;padding:0;overflow-wrap:anywhere}
+ .air-desk section h3{font-size:17px}
+ .air-option .unit-paint{width:54px}
+ .air-option [data-action=war-flight]{display:flex;flex-wrap:wrap;gap:3px 7px;align-items:center;justify-content:center}
+ .air-desk>p{margin:9px 0;font-size:14px}.air-return nav{flex-wrap:wrap;max-width:128px}.air-return button{width:100%;max-width:128px}
+}
+@media(max-width:550px){
+ #modal:has(.air-desk){width:100%;max-width:100vw;max-height:100dvh;padding-inline:10px}
+ .air-desk section{display:block;padding:7px}.air-posts section>div:first-child,.air-posts .grounded{display:flex;align-items:baseline;flex-direction:row;justify-content:space-between;flex-wrap:wrap;gap:3px 8px}
+ .air-posts section>div:first-child{margin-bottom:7px}.air-desk section p{font-size:12px}
+ .air-desk section h3{font-size:17px;margin:0}.air-option .unit-paint{width:44px}
+ .air-pair{gap:6px}.air-desk .air-print span:last-child{min-width:0}.air-option small{font-size:12px}
+ .air-return{font-size:13px;display:grid;gap:10px}.air-return nav{max-width:none;flex-wrap:nowrap}.air-return button{flex:1;max-width:none}
+ .air-option [data-action=war-flight]{padding:4px 2px}
+}
+@media(max-height:480px){#modal:has(.air-desk){max-height:100dvh;scroll-padding-top:53px}#modal:has(.air-desk)>.spread{padding:1px 0}.air-option .unit-paint{max-width:70px}.air-desk>p{margin:7px 0}}
+.salt-custom button.wing-example{display:flex;align-items:center;text-align:left;justify-content:start;gap:10px;width:100%;padding:6px;font-size:14px;line-height:1.35;white-space:normal;color:var(--prose)}
+.wing-example .unit-paint{width:60px;flex:none}.wing-example b{color:var(--ray)}.wing-example small{display:block;font:500 13px/1.4 system-ui;color:var(--text)}.wing-prompt:empty{display:none}.wing-prompt{color:var(--amber)}
+.wing-pair{display:grid;grid-template-columns:1fr 64px 1fr;gap:8px;align-items:center;margin:12px 0}
+.wing-pair button{min-width:0;white-space:normal;line-height:1.2;font-size:14px;gap:8px;text-align:left;padding:6px;display:flex;align-items:center;justify-content:start}
+.wing-pair .unit-paint{width:60px;flex:none}.wing-pair small{display:block;color:var(--ray);font:600 12px/1.5 var(--mono)}.wing-pair .wing-officer:last-child small{color:#ffbf97}
+.wing-pair button.wing-swap{justify-content:center;flex-direction:column;gap:0;font-size:22px;min-height:54px}
+@media(max-width:565px){.wing-pair{grid-template-columns:1fr 54px 1fr;gap:5px}.wing-pair .wing-officer{flex-direction:column;align-self:stretch;align-items:center;gap:3px;font-size:13px;text-align:center;overflow-wrap:anywhere}.wing-pair .unit-paint{width:min(78px,100%)}.wing-pair small{font-size:11px}}
+
+</style>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -3197,14 +3276,15 @@ function column(code,i,seed,format){
  // precisely mirrored slots; changing a roster cannot advance combat dice.
  return shuffle({rng:seed+1501*(i+1)},roster);
 }
-function mobilise(code,enemy,seed,format=2,counterfire=false){
+function mobilise(code,enemy,seed,format=2,counterfire=false,relief=false){
+ need(typeof relief==='boolean'&&(!relief||format===2));
  need(typeof counterfire==='boolean'&&(!counterfire||format===2));
  need((format===1||format===2)&&[code,enemy].every(k=>typeof k==='string'&&Object.hasOwn(factions,k))&&Number.isInteger(seed)&&seed>0&&seed<=4294967295);
  const rng={rng:seed};
  const fields=sectors.map(({name,mission,biome,environment},i)=>begin({name,mission,biome,environment,
   seed:1+Math.floor(next(rng)*4294967294),code,enemy,us:column(code,i,seed,format),them:column(enemy,i,seed,format),
   front:i,theatreSeed:format===2?seed:null,counterfire}));
- return {format,code,enemy,seed,...(counterfire?{counterfire}:{}),fields,day:1,winner:null,history:[]};
+ return {format,code,enemy,seed,...(counterfire?{counterfire}:{}),...(relief?{relief}:{}),fields,day:1,winner:null,history:[]};
 }
 const directives={wings:'Spread',centre:'Mass on B',hold:'Hold & fire'};
 function available(op){
@@ -3213,7 +3293,10 @@ function available(op){
 }
 function ordersFor(op){
  const open=available(op),last=op.history.at(-1)?.order;
- return {turn:op.day,plans:last?[...last.plans]:['wings','centre','wings'],station:open.includes(1)?1:open[0]??null,sortie:open.length?'strike':null};
+ // A preference for the proposed sortie, never an order to the referee.
+ // Both opposing formations, field tapes and dice depend only on actual orders.
+ const station=open.includes(1)?1:op.relief&&open.includes(2)?2:open[0]??null;
+ return {turn:op.day,plans:last?[...last.plans]:['wings','centre','wings'],station,sortie:open.length?'strike':null};
 }
 function approved(op,o){
  need(op.winner===null&&o?.turn===op.day,'Outdated orders');
@@ -3288,13 +3371,13 @@ function archive(op){
  const stamp=op.fields.map(f=>[f.rev,f.rng,f.points,f.obj.map(o=>o.owner),f.cp,f.result,
   f.units.map(u=>[u.hp,u.x,u.y,Number(u.broken),Number(u.shaken)])]);
  // Preserve every byte of classic and standard checkpoints.
- return JSON.stringify({format:op.format,code,enemy,seed,counterfire:op.counterfire||undefined,orders:op.history.map(h=>h.order),stamp});
+ return JSON.stringify({format:op.format,code,enemy,seed,counterfire:op.counterfire||undefined,relief:op.relief||undefined,orders:op.history.map(h=>h.order),stamp});
 }
 function restoreFront(raw){
  need(typeof raw==='string'&&raw.length<8192);
- const {format,code,enemy,seed,counterfire,orders}=JSON.parse(raw);
+ const {format,code,enemy,seed,counterfire,relief,orders}=JSON.parse(raw);
  need((format===1||format===2)&&Array.isArray(orders)&&orders.length<=5);
- const op=orders.reduce(advanceFront,mobilise(code,enemy,seed,format,counterfire));
+ const op=orders.reduce(advanceFront,mobilise(code,enemy,seed,format,counterfire,relief));
  need(archive(op)===raw,'Incompatible front record');return op;
 }
 // A rehearsal starts from the same landing, not the already mutated field.
@@ -3302,7 +3385,7 @@ function restoreFront(raw){
 // lost destination makes a sortie impossible, explicitly rest instead.
 function secondOrders(record,turn,change){
  need(record.winner!=null&&Number.isInteger(turn)&&turn>=1&&turn<=record.history.length,'Choose a completed turn');
- let op=mobilise(record.code,record.enemy,record.seed,record.format,record.counterfire);
+ let op=mobilise(record.code,record.enemy,record.seed,record.format,record.counterfire,record.relief);
  const steps=[],rests=[],extra=[];let opening;
  while(op.winner==null){
   const original=record.history[op.day-1]?.order;
@@ -3326,6 +3409,7 @@ function secondOrders(record,turn,change){
  }
  return {opening,end:op,steps,rests,extra};
 }
+
 return {crossings,sectors,assaultFleet,mobilise,directives,available,ordersFor,sectorOwner,fieldAtContact,survey,advanceFront,frontSlot,archive,restoreFront,secondOrders};
 })();
 // src/fleet-art.mjs
@@ -3508,7 +3592,7 @@ const {live}=__m3;
 const {raidStrength}=__m6;
 const {insignia}=__m13;
 const {sigil,icon}=__m11;
-const {factions,groupsValue}=__m1;
+const {factions,groupsValue,starter}=__m1;
 const {formationData}=__m9;
 
 const crest=(code)=>`<span class="arms" style="color:${factions[code].tone}">${sigil(code)}</span>`;
@@ -3538,7 +3622,7 @@ function terrain(op,order,chosen,openings){
   const ownership=sectorOwner(s),selected=chosen===i,won=s.result!=null;
   const air=op.winner==null&&order.station===i;
   const raid=openings[i]?.raid,guarded=raid&&air&&order.sortie==='screen';
-  const warning=raid?`<span class="raid-mark${guarded?' repelled':''}">${guarded?'Blocked':op.counterfire?'Raid 4':'Raid'}</span>`:'';
+  const warning=raid?`<span class="raid-mark${guarded?' repelled':''}">${guarded?'Blocked':'Raid '+raidStrength(s)}</span>`:'';
   const extra=op.format===2&&!won&&op.winner==null?`. ${firstMove(openings[i])}${raid?guarded?'. Screen blocks raid':'. Enemy raid, up to '+raidStrength(s)+' wounds':''}`:'';
   const [a,b]=s.points,us=live(s,0).length,them=live(s,1).length;
   const label=`${sectors[i].name}, ${us} of ${headcount(s,0)} ours against ${them} of ${headcount(s,1)} enemy. ${a} to ${b} VP. A: ${named(op,s.obj[0].owner)}. C: ${named(op,s.obj[2].owner)}. ${won?'Winner':'Battery B'}: ${named(op,ownership)}. ${won?'':directives[order.plans[i]]}${air?', '+prefix(order.sortie):''}`;
@@ -3640,7 +3724,7 @@ function summary(op,orders,openings){
   const priority=op.format===2&&event?`<span class="first-move" aria-label="${firstMove(event)} · after opening fire and initiative skips">${firstMove(event)}</span> `:'';
   return `<section data-report="${i}"><strong>${sectors[i].name}</strong><b>${f.result?'Closed':directives[orders.plans[i]]}</b><small>${priority}${forecast(event,f)}</small></section>`;
  }).join('')}</div>
- <footer><span>All active fronts resolve together.</span>${button('war-edit','Edit')}${button('war-commit','Send turn '+op.day,'','primary')}</footer></div>`;
+ <footer><span>All active fronts resolve together.</span>${button('war-wing','Air wing','','wing-call',false,'Air wing · compare Strike and Screen before sending')}${button('war-edit','Edit')}${button('war-commit','Send turn '+op.day,'','primary')}</footer></div>`;
 }
 function dock(v,preview){
  const {op,orders,chosen:i}=v.war,f=op.fields[i],finished=op.winner!=null,closed=f.result!=null;
@@ -3680,7 +3764,7 @@ function panoramaView(v){
 function forceList(op){
  const total=side=>groupsValue(op.fields.flatMap(f=>f.units.filter(u=>u.side===side)));
  const veterans=op.format===2?[...new Set([op.code,op.enemy])].filter(assaultFleet):[];
- return `<p>${esc(factions[op.code].name)} · ${total(0)} pts / ${esc(factions[op.enemy].name)} · ${total(1)} pts. Seed ${op.seed}${op.counterfire?' · Counterfire':''}${op.format===1?' · Classic (0.6)':''}.</p>${veterans.length?`<p class="veteran-key">Saltwake veterans: ${veterans.map(k=>esc(factions[k].name)).join(' and ')} · Ablative + Deadeye or Breach team.</p>`:''}`;
+ return `<p>${esc(factions[op.code].name)} · ${total(0)} pts / ${esc(factions[op.enemy].name)} · ${total(1)} pts. Seed ${op.seed}${op.counterfire?' · Counterfire':''}${op.relief?' · Span then Cinderworks':''}${op.format===1?' · Classic (0.6)':''}.</p>${veterans.length?`<p class="veteran-key">Saltwake veterans: ${veterans.map(k=>esc(factions[k].name)).join(' and ')} · Ablative + Deadeye or Breach team.</p>`:''}`;
 }
 function frontFiles(input,pin){
  const s=fieldAtContact(input);
@@ -3701,8 +3785,17 @@ function warGuide(op){
  <h3>Saltwake equipment</h3><p>Only in Warfront, the Brood, Riftwake and Duskborn carry Ablative (save on 5+ or better) plus Deadeye (re-roll the first shooting miss) or, for melee-only formations, Breach team (+1 melee penetration). This applies on either side. Check individual loadouts in Compare.</p>`:'<p><b>Classic operation.</b> Your original deployment, guns and turn order stay in effect through the last turn. New operations use the revised rules.</p>'}
  <h3>One turn, one sortie</h3><p>Choose any front. <b>Spread</b> splits the line across the flags. <b>Mass on B</b> concentrates it at the battery. <b>Hold &amp; fire</b> stays in place and refuses charges of your own. Captains choose targets, spend command points and rally their formations.</p>
  <p>Assign <b>Strike</b> for 4 wounds on the nearest enemy to B, or <b>Screen</b> to block hostile batteries and grant cover here for one turn. Tap an active sortie again to rest. The wing cannot return to the same front on consecutive turns.</p>
+ <h3>Air wing</h3><p>In <b>Review orders</b>, choose <b>Air wing</b> to inspect both options on every open front. The portraits show strike targets and formations in danger. With no opening salvo, you see your formation nearest B instead. Pick one flight or rest, then check the new report. Only Send commits the orders.</p>
+ <p>In <b>Fleets</b>, pick which flank to support when the Span is unavailable. Try <b>Relief wing</b> under Custom operation. Send your first strike to the Span. On turn 2, compare Rime Pass with Cinderworks. You only need two fronts. This changes suggestions, never your weapons or the dice.</p>
  <h3>Review &amp; send</h3><p>Compare inspects the selected formations. Replay shows the field behind the symbols. The number at the top of a portrait shows wounds incoming from all opening fire; the bottom number is current health. Review costs nothing. Send commits all fronts at once. After that, the last resolved turn is saved separately from your voyage. Return to Warfront to resume.</p>
  <h3>Second orders</h3><p>After victory or defeat, choose a turn and try a different sortie or formation plan. Your saved ending stays put. The same captains play out the orders you recorded. A wing that cannot reach its next assignment rests. If the trial outlasts your log, it uses suggested orders.</p>${forceList(op)}</div>`;
+}
+function fleetPair(code,enemy){
+ const cards=[code,enemy].map((k,side)=>{
+  const key=starter(k).find(u=>u.leader).leader,name=factions[k].name,seat=side?'Defence':'Command';
+  return button('field-guide',`${insignia({key})}<span><small>${seat}</small>${esc(name)}</span>`,key,'wing-officer',false,`Inspect ${name} officer · ${seat}`);
+ });
+ return `${cards[0]}${button('war-swap','⇄<small>Swap</small>','','wing-swap',false,'Swap fleets · keep the seed and rules')}${cards[1]}`;
 }
 function warRoster(op){
  const select=(id,label,selected)=>`<label>${label}<select id="${id}">${Object.entries(factions).map(([k,f])=>`<option value="${k}" ${k===selected?'selected':''}>${esc(f.name)} · ${f.role}</option>`).join('')}</select></label>`;
@@ -3713,13 +3806,19 @@ function warRoster(op){
  return `<div class="salt-doc salt-options">${forceList(op)}
  <label class="crossing-rule">Enemy raids · applies to every new crossing below
  <select id="salt-rule"><option value="standard" ${!op.counterfire?'selected':''}>Standard · 2 wounds</option><option value="counterfire" ${op.counterfire?'selected':''}>Counterfire · 4 wounds</option></select></label>
+ <label class="crossing-rule">Suggested strikes · if the Span is unavailable
+ <select id="salt-flank"><option value="pass" ${!op.relief?'selected':''}>Prefer Rime Pass</option><option value="works" ${op.relief?'selected':''}>Prefer Cinderworks</option></select></label>
  <div class="choose-route">${cards}</div>
  <details class="salt-custom"><summary>Custom operation · fleets &amp; seed</summary><p>Same rules, seed and orders give the same rolls. Your convoy keeps its own save.</p>
+ ${button('war-relief',`${insignia({key:'fg_lancers'})}<span><b>Relief wing</b> · load example<small>Guard vs Cabal · Standard · #206109770</small></span>`,'','wing-example')}
+ <p class="wing-prompt" role="status"></p>
  ${select('salt-our','Your fleet',op.code)}${select('salt-their','Defenders',op.enemy)}
+ <div class="wing-pair" aria-live="polite">${fleetPair(op.code,op.enemy)}</div>
  <label>Seed · 1–4294967295<input id="salt-seed" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="${op.seed}"></label>
  <div class="salt-apply">${button('war-change',op.history.length?'Set up replacement':'Deploy fleets','','primary')}${button('war-random','New seed')}</div><p class="salt-error" role="alert"></p></details></div>`;
 }
-return {panoramaView,forceList,frontFiles,warGuide,warRoster};
+
+return {panoramaView,forceList,frontFiles,warGuide,fleetPair,warRoster};
 })();
 // src/reach.mjs
 const __m15=(()=>{
@@ -6069,6 +6168,33 @@ const rigs={
   [169,167,123,143,-1.3,3.5,0],[170,194,92,106,4.3,-3,1],[137,282,30,62,-5.3,3,2],[192,282,27,69,5.5,2.8,2],
   [164,237,40,39,.6,4,2],[69,132,46,91,-3.2,5.4,2],[319,121,64,85,4,-7.3,2],
   [87,300,84,43,-3.3,5,0],[265,303,96,46,4.5,6.1,0],[211,71,145,93,-3,2.6,0]]},
+ // The two sides of the first strike, and five more prints from the field.
+ // A glowing element is attached to the same warped point as its housing.
+ sl_breacher:{light:'#66f5ef',motes:'#a8edff',air:[267,369,187],pins:[
+  [163,153,151,155,-2.8,2.9,0],[158,165,136,132,4.4,1.4,1],[170,202,77,75,.9,1.8,2],
+  [53,288,96,107,-1,-3.3,0],[305,224,102,59,0,-2.2,0],[304,322,199,113,-1.4,-4.5,1]]},
+ fg_lancers:{light:'#ffc04d',motes:'#fae9b9',air:[11,122,165],pins:[
+  [105,191,132,139,-2.7,4.6,0],[64,237,90,92,3.9,1.6,1],[148,112,84,124,-3.4,2.6,0],
+  [116,79,93,74,-3,0,2],[252,132,78,97,1.8,-2.7,0],[259,134,72,76,2.3,1,1],
+  [308,80,32,143,2.2,-2,0],[222,196,105,68,0,-2,0],[172,296,99,119,0,-3.5,1]]},
+ lc_sunlance_tank:{light:'#78ebff',motes:'#effbff',air:[10,374,114],pins:[
+  [186,194,413,276,1.1,-6.4,0,331],[202,166,218,119,2.3,-.8,1,331],[308,167,95,68,2.7,.3,1,331],
+  [102,64,118,66,1.4,0,2,331],[168,274,211,70,0,-1.9,2,331]]},
+ rw_legionaries:{light:'#d889ff',motes:'#ffbfa0',air:[269,369,203],pins:[
+  [193,147,110,143,2.8,2.1,0],[191,178,92,107,-3,3,1],[145,61,47,95,1,2.4,0],[239,64,43,97,1.9,1,0],
+  [80,248,119,92,-1,-3.9,0],[307,247,122,89,1.3,-4.3,0],[190,336,210,85,-1.7,-3.2,1]]},
+ cr_traitors:{light:'#ffbe50',motes:'#ff9546',air:[251,374,211],pins:[
+  [199,150,142,164,-1.8,2.4,0],[185,156,124,115,-5.9,-1.4,1],[200,207,75,55,-1.4,1.3,2],
+  [112,263,76,87,-1,-3.3,0],[307,272,104,107,0,-4.5,0],[171,315,105,81,-2,-2.5,0],
+  [44,157,54,245,-3.5,.4,0],[63,304,70,89,-1.5,-1.4,0]]},
+ dc_raiding_party:{light:'#a0ff71',motes:'#ffc0ec',air:[292,374,169],pins:[
+  [221,157,101,129,3.4,-2.2,0],[226,180,81,120,4.3,1.4,1],[181,59,114,87,-3,4.7,0],
+  [127,75,73,81,-4.6,4.7,2],[116,134,46,93,-6.1,-2,1],[119,202,46,86,4,.8,2],
+  [72,197,45,198,1.1,-2.3,0],[170,308,100,105,1.4,-3,0],[314,274,104,127,1,-3.9,0]]},
+ xb_renders:{light:'#ff7044',motes:'#e4ff83',air:[20,240,115],pins:[
+  [240,163,146,161,3.2,-4.2,0],[253,166,109,126,3.3,3.6,1],[226,238,45,73,-6,4.5,1],
+  [282,239,36,65,5.2,3.7,1],[248,257,52,39,1.5,4.1,2],[272,77,54,104,-5.2,1.1,2],
+  [333,84,71,82,3.6,-7.1,2],[111,226,88,95,3.2,-2.8,0],[149,318,90,106,-4.1,-4,1],[341,292,68,128,-5,3,1]]},
  sl_tactical:{light:'#63fffc',motes:'#f7b85b',air:[287,378,218],pins:[
   [212,166,121,164,4,-3.5,0],[213,163,105,112,3.7,.7,1],[211,60,88,69,3,-1,2],
   [277,286,160,102,0,-2.6,0],[116,284,81,95,0,-2.3,0],[65,145,52,146,.6,-1.8,0]]},
@@ -6103,7 +6229,11 @@ function influence(x,y,p){
  const d=((x-cx)/w)**2+((y-cy)/h)**2;
  // Stationary frame edge prevents sampling a neighbouring atlas cell.
  const rim=Math.min(1,x/18,y/18,(383-x)/18,(383-y)/18);
- return d>=1||rim<=0?0:smooth(rim)*smooth(Math.min(1,(1-d)/.86));
+ if(d>=1||rim<=0)return 0;
+ // Optional horizon. Ease a floating hull to zero before its reflection;
+ // the snow below the tank should not float along with it.
+ const ground=p.length===8?smooth(Math.max(0,Math.min(1,(p[7]-y)/43))):1;
+ return ground*smooth(rim)*smooth(Math.min(1,(1-d)/.86));
 }
 function pinAt(pins,x,y,b){
  let u=x,v=y;
@@ -6187,7 +6317,40 @@ function lighting(g,key,t){
   const glow=g.createRadialGradient(0,0,0,0,0,1);glow.addColorStop(0,'white');glow.addColorStop(.17,color);glow.addColorStop(.57,color+'52');glow.addColorStop(1,color+'00');
   g.fillStyle=glow;g.fillRect(-1,-1,2,2);g.restore();
  }
- if(key==='sl_captain'){
+ if(key==='sl_breacher'){
+  // Trace the metal-to-glass seam from left to right, not the shield face.
+  const k=fade*(.48+.16*wave(t*3));
+  for(const x of [127,199])shine(x,x===127?160:155,7,13,k);
+  const u=smooth(Math.min(1,Math.max(0,(t-.12)/.74))),x=235+134*u;
+  shine(x,328-60*u,25,12,.93*Math.sin(Math.PI*u));shine(295,302,80,44,.22*pulse);
+ }else if(key==='fg_lancers'){
+  // The scout checks the horizon before the separate mount lens answers.
+  shine(259+7*wave(t),129,16,4,fade*(.5+.37*wave(t)));
+  shine(104,189,21,13,fade*(.54-.33*wave(t)));shine(104,189,34,3,.48*pulse**3);
+  shine(177,242,7,8,.39*pulse,'#ffeac1');
+ }else if(key==='lc_sunlance_tank'){
+  const k=fade*(.66+.21*wave(t*3));
+  shine(30,136,30,14,k*.68);shine(96,286,30,9,k);shine(211,169,14,6,.62*fade);
+  shine(308,167,30,16,pulse*.74);shine(308,167,51,3,pulse**5*.68);
+  // Reflected light on the snow stays put while the hull rises.
+  shine(172,339,129,9,fade*(.23+.11*wave(t*3)));
+ }else if(key==='rw_legionaries'){
+  for(const x of [181,211])shine(x,x===181?154:157,17,8,.71*fade);
+  for(const [x,y] of [[193,178],[193,202],[189,337],[234,362]]){
+   const k=Math.max(0,wave(t-y/680));shine(x,y,23,18,fade*(.29+.62*k*k));
+  }
+ }else if(key==='cr_traitors'){
+  const k=fade*(.58+.33*Math.max(0,wave(t*3-.45))**3);
+  shine(158,146,31,10,k);shine(205,146,15,10,k);shine(168+11*wave(t),146,33,2,.46*pulse);
+ }else if(key==='dc_raiding_party'){
+  const k=fade*(.64+.3*wave(2*t));shine(96,270,14,26,k);shine(96,266,35,38,k*.32);
+  for(const [x,y] of [[217,41],[169,34],[138,70]])shine(x,y,23,12,pulse*.26,'#ff65a5');
+ }else if(key==='xb_renders'){
+  const k=fade*(.61+.31*wave(2*t));shine(210,177,23,21,k);shine(283,179,11,13,k);
+  for(const [x,y] of [[120,285],[139,214],[150,212],[158,206],[328,269]]){
+   shine(x,y,10,11,fade*(.33+.3*wave(2*t+y/172)),'#b1ee64');
+  }
+ }else if(key==='sl_captain'){
   const y=241-212*pulse;
   shine(46,136,34,145,.23*pulse);shine(40,y,12,29,.82*pulse);shine(254,142,9,10,.4*pulse,'#ffda97');
  }else if(key==='fg_commander'){
@@ -6300,6 +6463,7 @@ function motionDeck(dialog){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
  return {toggle,sync,stop};
 }
+
 return {loopTime,hasMotion,makeMotion,motionPainter,motionDeck};
 })();
 // src/field-notes.mjs
@@ -6382,14 +6546,14 @@ const {esc,pad}=__m12;
 // an officer's portrait cannot attach one or mutate the current force or pins.
 function guideEntries(){
  const entries=[];
- function add(u,section,officer=false){
+ function add(u,section,officer=false,host=null){
   const key=portraitKey(u),code=sheets[u.key].faction;
-  entries.push({u,key,section,code,officer,name:u.name,note:fieldNotes[key]});
+  entries.push({u,key,section,code,officer,host,name:u.name,note:fieldNotes[key]});
  }
  for(const [code,side] of Object.entries(factions)){
   for(const k of side.shop)add(group(k,0),code);
-  const leader=starter(code).find(u=>u.leader).leader;
-  add(group(leader,0),code,true);
+  const host=starter(code).find(u=>u.leader);
+  add(group(host.leader,0),code,true,host.key);
  }
  for(const [key,name,n] of [['rw_abyssal_guard','Rift Crown',4],['xb_sovereign','Crown Beast',1],
   ...[theatres.drift,theatres.ember].flatMap(t=>t.guardians.map(([,id,title])=>[id,title,1]))]){
@@ -6416,9 +6580,9 @@ function directory(q){
  return `<nav class="guide-tabs" aria-label="${esc(sectionName(q.section))} portraits">${book.filter(x=>x.section===q.section).map(x=>`<button type="button" data-guide="pick" data-key="${x.key}" aria-pressed="${x===q}" aria-label="${esc(x.name)} · ${shortRole(x)}${hasMotion(x.key)?' · Animation available':''}">${insignia(x.u)}${hasMotion(x.key)?'<i class="study-badge" aria-hidden="true">▶</i>':''}<span>${esc(x.name)}<small>${shortRole(x)}</small></span></button>`).join('')}</nav>`;
 }
 function plate(q,wide){
- const scene=landscape(q.u),pan=wide&&!!scene,other=book.find(x=>x.code===q.code&&x.officer!==q.officer&&!x.u.boss);
+ const scene=landscape(q.u),pan=wide&&!!scene,other=q.host?book.find(x=>x.key===q.host):null;
  return `<figure class="guide-art"><div class="guide-print${pan?' in-battle':''}" role="img" aria-label="${esc(q.name)} · ${pan?'formation in the field':'portrait'}">${pan?scene:insignia(q.u)}</div>
- <figcaption>${scene?`<button type="button" data-guide="switch">${pan?insignia(q.u):scene}${pan?'Portrait':'In the field'}</button>`:`<button type="button" data-guide="pick" data-key="${other.key}">${insignia(other.u)}${esc(other.name)}</button>`}${!pan&&hasMotion(q.key)?'<button type="button" data-guide="motion" aria-pressed="false">▶ Animate</button>':''}</figcaption></figure>`;
+ <figcaption>${scene?`<button type="button" data-guide="switch">${pan?insignia(q.u):scene}${pan?'Portrait':'In the field'}</button>`:`<button type="button" data-guide="pick" data-key="${other.key}">${insignia(other.u)}<span class="guide-host"><small>Host <span aria-hidden="true">→</span></small>${esc(other.name)}</span></button>`}${!pan&&hasMotion(q.key)?'<button type="button" data-guide="motion" aria-pressed="false">▶ Animate</button>':''}</figcaption></figure>`;
 }
 function brief(q){
  const {u,name,code,officer,note}=q,f=formationData(u),side=factions[code];
@@ -6637,9 +6801,11 @@ const __m43=(()=>{
 // Counterfactuals are only available on a completed crossing. Nothing here
 // touches application state, the orders tray, or either save slot.
 const {advanceFront,archive,available,directives,mobilise,sectors,sectorOwner,secondOrders,survey}=__m10;
-const {factions,starter}=__m1;
+const {factions,starter,shortName}=__m1;
+const {raidStrength}=__m6;
+const {live,gap}=__m3;
 const {button,esc}=__m12;
-const {insignia}=__m13;
+const {insignia,portraitKey}=__m13;
 const {openReplay}=__m42;
 
 const wing=o=>o.station===null?'Rest':`${o.sortie==='strike'?'Strike':'Screen'} · ${sectors[o.station].name}`;
@@ -6649,13 +6815,65 @@ const score=op=>[0,1].map(side=>op.fields.filter(f=>award(f)===side).length).joi
 const result=op=>(op.winner?'Defeat ':'Victory ')+score(op);
 const mark=f=>`<span class="alt-mark" data-mark="${award(f)??'open'}">${verdict(f)}</span>`;
 const sign=(title,op)=>`<div><small>${title} · T${op.day}</small><b data-fate="${op.winner}">${result(op)}</b></div>`;
+// This sheet asks the referee about the opening only. It never simulates a
+// future activation, consumes a die, or commits an order. All options are
+// measured against the same three-field boundary, including the linked guns.
+function redirect(op,order,choice){
+ if(op.winner!==null||order.turn!==op.day||typeof choice!=='string')return null;
+ if(choice==='rest')return {...order,station:null,sortie:null};
+ const station=Number(choice[0]),sortie=choice.slice(2);
+ if(!available(op).includes(station)||!['strike','screen'].includes(sortie)||choice!==`${station}:${sortie}`)return null;
+ return {...order,station,sortie};
+}
+function target(u,detail){
+ const name=u.models[0]?.officer?shortName(u.leader):u.name;
+ const text=(u.side?'Enemy ':'Your ')+name;
+ return button('field-guide',`${insignia(u)}<span>${esc(text)}<small>${esc(detail)}</small></span>`,portraitKey(u),'air-print',false,`Inspect ${text} · ${detail}`);
+}
+function airChoice(i,kind,order,chosen,shot,pictures){
+ const value=`${i}:${kind}`,active=order.station===i&&order.sortie===kind;
+ const label=kind==='strike'?'Strike':'Screen';
+ return `<div class="air-option" data-flight="${value}" data-loss="${shot.loss.join(':')}">
+  ${pictures}<button type="button" data-action="war-flight" data-value="${value}" aria-pressed="${active}" aria-label="${label} · ${sectors[i].name} · ${chosen}"><b>${active?'✓ ':''}${label}</b><span>${chosen}</span></button>
+ </div>`;
+}
+function pair(op,order,i){
+ const f=op.fields[i],head=`<h3>${sectors[i].name}</h3>`;
+ if(!available(op).includes(i))return `<section class="grounded">${head}<p>${f.result?'Closed · '+verdict(f):'Refuelling · flew here last turn'}</p></section>`;
+ const strike=survey(op,{...order,station:i,sortie:'strike'},i);
+ const screen=survey(op,{...order,station:i,sortie:'screen'},i);
+ const first=strike.hits.find(h=>h.fromFront==null&&h.side===0),victim=f.units[first.to];
+ const attack=target(victim,`${victim.hp} → ${victim.hp-first.loss} W if struck`);
+ // The first hit can remove a formation. Block each incoming volley exactly
+ // once, aggregating by hull instead of assigning every loss to the first.
+ const pending=new Map();
+ for(const h of strike.hits)if(h.side===1)pending.set(h.to,(pending.get(h.to)||0)+h.loss);
+ const faces=Array.from(pending,([id,loss])=>target(f.units[id],`${loss} W at risk`));
+ // Cover still matters without a raid. Identify a real live squad by the
+ // beacon, not an officer or an invented target. The whole column benefits.
+ const closest=()=>live(f,0).sort((a,b)=>gap(a,f.obj[1])-gap(b,f.obj[1])||a.id-b.id)[0];
+ const shield=faces.join('')||target(closest(),'Nearest B · cover');
+ const warning=[strike.raid?'Raid · '+raidStrength(f)+' W':'',...strike.links.filter(l=>l.side).map(l=>sectors[l.from].name+' guns')].filter(Boolean);
+ const risk=warning.length?warning.join(' · '):'No hostile salvo';
+ return `<section data-landing="${i}"><div>${head}<p${faces.length?' class="air-threat"':''}>${risk}${faces.length>1?' · '+faces.length+' formations':''}</p></div><div class="air-pair">
+ ${airChoice(i,'strike',order,`Deal ${first.loss} W`,strike,attack)}
+ ${airChoice(i,'screen',order,faces.length?`Block ${strike.loss[0]} W`:'Cover only',screen,shield)}
+ </div></section>`;
+}
+function flightBoard(op,order){
+ return `<div class="air-desk"><p><strong>${esc(wing(order))}</strong> · Pick one order to return to review. Tap a portrait to inspect.</p>
+ <div class="air-posts">${op.fields.map((_,i)=>pair(op,order,i)).join('')}</div>
+ <div class="air-return"><span>W = wounds. Screen blocks raids and enemy guns here. Your whole column gains cover against shooting this turn. Your guns still fire. Rest skips this flight and clears refuelling.</span><nav aria-label="Return to orders">
+ <button type="button" data-action="war-flight" data-value="rest" aria-pressed="${order.station==null}">${order.station==null?'✓ ':''}Rest wing</button>${button('close','Back to review','','primary')}</nav></div></div>`;
+}
+
 function officer(code,side){
  const key=starter(code).find(u=>u.leader).leader,name=factions[code].name;
  return button('field-guide',`${insignia({key})}<span><small>${side}</small>${esc(name)}</span>`,key,'alt-officer',false,`Inspect ${name} officer`);
 }
 function identity(op){
  const rule=op.counterfire?'Counterfire':op.format===1?'Classic':'Standard';
- return `<header>${officer(op.code,'Your fleet')}<span class="alt-seed">${rule}<b>#${op.seed}</b></span>${officer(op.enemy,'Enemy')}</header>`;
+ return `<header>${officer(op.code,'Your fleet')}<span class="alt-seed">${rule}<b>#${op.seed}</b>${op.relief?'<small>Via Cinderworks</small>':''}</span>${officer(op.enemy,'Enemy')}</header>`;
 }
 // The strip shows actual recipients of opening salvos, including late retargets.
 function incoming(field,preview){
@@ -6701,7 +6919,11 @@ function delta(states,trial,turn,i){
   if(award(from)!==award(to))return `T${t} · ${from.result?verdict(from):'In play'} → ${to.result?verdict(to):'In play'}`;
   if(from.points.some((p,k)=>p!==to.points[k]))return `T${t} VP · ${from.points.join(':')} → ${to.points.join(':')}`;
   const k=from.units.findIndex((u,j)=>u.hp!==to.units[j].hp);
-  if(k>=0){const u=from.units[k];return `T${t} · ${u.side?'enemy':'your'} ${u.name} · ${u.hp} → ${to.units[k].hp} W`;}
+  if(k>=0){
+   const u=from.units[k],prior=states[t-1].fields[i].units[k];
+   const label=`T${t} · ${u.side?'enemy':'your'} ${prior.models[0]?.officer?shortName(prior.leader):u.name} · ${u.hp} → ${to.units[k].hp} W`;
+   return button('field-guide',`${insignia(prior)}<span>${esc(label)}</span>`,portraitKey(prior),'alt-person',false,`Inspect ${label}`);
+  }
  }
  if(prior.turn!==field.turn||award(prior)!==award(field))return 'Different stopping turn';
  return 'Same wounds and score each turn';
@@ -6719,7 +6941,10 @@ function decision(f){
   if(!f.units.some(u=>u.hp&&!u.broken))return r.winner===-1?'Both fell · tie':'Both fell · VP';
   return r.winner?'Your line fell':'Enemy line fell';
  }
- if(r.reason==='Barrage')return r.winner===-1?'Barrage · tie':'Barrage';
+ if(r.reason==='Barrage'){
+  if(!f.units.some(u=>u.hp))return r.winner===-1?'Barrage · tie':'Barrage · both fell';
+  return r.winner?'Barrage · your line fell':'Barrage · enemy line fell';
+ }
  if(r.winner===-1)return 'Defender tie';
  if(r.reason==='Kill point tiebreak')return `Kills ${r.kp.join(':')}`;
  return 'Victory points';
@@ -6730,9 +6955,9 @@ function sideScore(title,f){
 function report(states,trial,turn,edit){
  const record=states.at(-1),{end,rests,extra}=trial,original=record.history[turn-1].order;
  const results=end.fields.map((f,i)=>{
-  const before=record.fields[i];
-  return `<section><h3>${sectors[i].name}</h3><div class="alt-sides">${sideScore('Record',before)}${sideScore('Trial',f)}</div>
-   <div class="alt-delta"><small>First change · score or wounds</small>${esc(delta(states,trial,turn,i))}</div><div class="alt-films">${filmKey(i,true)}${filmKey(i,false)}</div></section>`;
+  const before=record.fields[i],changed=award(before)!==award(f);
+  return `<section${changed?' class="alt-changed"':''}><h3>${sectors[i].name}${changed?'<small>Changed</small>':''}</h3><div class="alt-sides">${sideScore('Record',before)}${sideScore('Trial',f)}</div>
+   <div class="alt-delta"><small>First change · score or wounds</small>${delta(states,trial,turn,i)}</div><div class="alt-films">${filmKey(i,true)}${filmKey(i,false)}</div></section>`;
  }).join('');
  const note=[...rests.map(t=>`T${t}: wing rested (assignment unavailable).`),...extra.map(t=>`T${t}: extra turn with suggested orders.`)];
  if(end.day<record.day)note.push(`Trial ended on turn ${end.day}. Later orders were not needed.`);
@@ -6754,7 +6979,7 @@ function film(field,title){
 }
 function openStudy(record,modal,show){
  if(record.winner==null)return;
- const states=[mobilise(record.code,record.enemy,record.seed,record.format,record.counterfire)];
+ const states=[mobilise(record.code,record.enemy,record.seed,record.format,record.counterfire,record.relief)];
  for(const {order} of record.history)states.push(advanceFront(states.at(-1),order));
  if(archive(states.at(-1))!==archive(record)){show('Orders unavailable','<p>This crossing could not be repeated. Your result is unchanged.</p>');return;}
  let turn=1,trial=null;
@@ -6778,7 +7003,8 @@ function openStudy(record,modal,show){
  modal.addEventListener('close',()=>{stage.onclick=null;stage.replaceChildren();},{once:true});
  render();
 }
-return {openStudy};
+
+return {redirect,flightBoard,openStudy};
 })();
 // src/optics.mjs
 const __m44=(()=>{
@@ -6815,7 +7041,7 @@ return {rays,readOptics,rayFor,flatProjection,applyOptics,opticsPanel};
 // src/app.mjs
 const __m45=(()=>{
 const {crossings,mobilise,ordersFor,advanceFront,archive,restoreFront,frontSlot}=__m10;
-const {panoramaView,frontFiles,warRoster,warGuide}=__m14;
+const {panoramaView,frontFiles,warRoster,warGuide,fleetPair}=__m14;
 const {filesFor,unitFile,orderBook,chooseFile,fieldKit}=__m21;
 const {frontOrders,frontIntent,transmit,groupDeploy,moveToBeacon}=__m9;
 const {dossier,nameFields}=__m18;
@@ -6839,7 +7065,7 @@ const { portraits }=__m32;
 const { drawBoard, cursorText, boardPoint, boundCamera }=__m36;
 const { sound }=__m37;
 const {bindGuide}=__m40;
-const {openStudy}=__m43;
+const {openStudy,flightBoard,redirect}=__m43;
 const { openReplay }=__m42;
 const { readOptics, applyOptics, opticsPanel }=__m44;
 const { extractReview, passageReview }=__m28;
@@ -6997,7 +7223,7 @@ function manual(){show('Field manual',`<p><b>The Orison Run.</b> Cross seven lin
 <h3>Service records</h3><p>Forces → Service record: name crews, fit one 2-alloy kit and choose an officer specialty after a steady return. Rescue an ark, earn two kills or survive a victorious gate to receive honours. Survive fresh damage at or below a quarter strength and your automatic healing falls by 1 permanently. See the living and fallen in Log. Cruiser lets you convert a module into one of two permanent fleet specialisations for 3 alloy.</p>
 <h3>Controls</h3><p>1–9 select your formations by roster position, including reserves that have landed; Esc cancels a draft. With the board focused, arrows move the cursor; Shift nudges it, Enter selects. Switch 1× to 2×, 4× or Step to control enemy pacing. Auto hands the battle to your executive officer until you stop it. Open the dice log to see each roll. Replay lets you review orders or play a battle back without changing the live result. Review before returning to orbit. Campaign actions autosave locally; a skirmish is separate.</p>
 ${playing()?v.battle.codes.map(c=>`<h3>${factions[c].name}</h3><p>${factions[c].benefit}</p>`).join(''):''}`);}
-function menu(){show('Command deck',`${button('close','Continue','','primary go')}${v.screen==='front'?button('war-help','Warfront manual','','go'):button('help','Field manual','','go')}${button('sound',v.pref.sound?'Mute effects':'Enable effects','','go')}${button('field-guide','Unit portraits · Field guide','','go')}${button('records','Flight records','','go')}${v.screen!=='title'?button('home','Return to title','','go'):''}${opticsPanel(v.pref.optics)}<p>${failedSave?'Local saving is disabled. Stay in this tab.':'Convoys and resolved Warfront turns save separately in this browser.'} Skirmishes are not saved.</p><small>VOIDHOLD · Orison 0.8.0 / Data Slate</small>`);}
+function menu(){show('Command deck',`${button('close','Continue','','primary go')}${v.screen==='front'?button('war-help','Warfront manual','','go'):button('help','Field manual','','go')}${button('sound',v.pref.sound?'Mute effects':'Enable effects','','go')}${button('field-guide','Unit portraits · Field guide','','go')}${button('records','Flight records','','go')}${v.screen!=='title'?button('home','Return to title','','go'):''}${opticsPanel(v.pref.optics)}<p>${failedSave?'Local saving is disabled. Stay in this tab.':'Convoys and resolved Warfront turns save separately in this browser.'} Skirmishes are not saved.</p><small>VOIDHOLD · Orison 0.8.1 / Data Slate</small>`);}
 function enterBattle(s,practice=false){
  v.practice=practice;v.battle=s;v.plan=defaultOrders(s);v.hover=null;v.grid=null;v.range=false;v.zoom=1;v.camera={x:220,y:150};v.keyboard=false;page('game');
 }
@@ -7243,6 +7469,12 @@ function intelligence(action,val){
 }
 // Saltwake has its own turn boundary and its own save. No changes to the
 // route, the tactical game clock, the editor or the current flight log.
+function updatePair(){
+ const pair=modal.querySelector('.wing-pair');if(!pair)return;
+ const us=modal.querySelector('#salt-our').value,them=modal.querySelector('#salt-their').value;
+ pair.innerHTML=fleetPair(us,them);
+ modal.querySelector('.wing-prompt').textContent='';
+}
 function holdFront(op,warning='',chosen=1){
  v.war={op,warning,chosen,orders:ordersFor(op),review:false};
 }
@@ -7262,16 +7494,28 @@ function frontAction(action,val){
  }
  const w=v.war,{op,orders,chosen}=w;
  const focus=k=>app.querySelector(`[data-action="${k}"]`)?.focus({preventScroll:true});
- function change(code,enemy,seed,counterfire=modal.querySelector('#salt-rule')?.value==='counterfire'){
-  const fresh=mobilise(code,enemy,seed,2,counterfire);
+ function change(code,enemy,seed,counterfire=modal.querySelector('#salt-rule')?.value==='counterfire',relief=modal.querySelector('#salt-flank')?.value==='works'){
+  const fresh=mobilise(code,enemy,seed,2,counterfire,relief);
   function use(){closeDialog();holdFront(fresh);persistFront();render();focus('war-review');}
-  if(op.history.length)review('Replace Warfront?',`<p>Start ${esc(factions[code].name)} against ${esc(factions[enemy].name)} on seed ${seed} (${counterfire?'Counterfire · 4':'Standard · 2'} wounds per raid)? This replaces this operation and its three replays, not the convoy.</p>`,'Replace',use);else use();
+  if(op.history.length)review('Replace Warfront?',`<p>Start ${esc(factions[code].name)} against ${esc(factions[enemy].name)} on seed ${seed} (${counterfire?'Counterfire · 4':'Standard · 2'} wounds per raid)? When the Span is unavailable, suggest ${relief?'Cinderworks':'Rime Pass'} first. This replaces this operation and its three replays, not the convoy.</p>`,'Replace',use);else use();
  }
  switch(action){
   case 'war-study':openStudy(op,modal,show);return;
   case 'war-help':show('The Saltwake crossing',warGuide(op));return;
   case 'war-muster':show('Choose a crossing',warRoster(op));return;
-  case 'war-random':modal.querySelector('#salt-seed').value=rnd();return;
+  case 'war-random':modal.querySelector('#salt-seed').value=rnd();updatePair();return;
+  case 'war-swap':{
+   const us=modal.querySelector('#salt-our'),them=modal.querySelector('#salt-their');
+   [us.value,them.value]=[them.value,us.value];updatePair();
+   modal.querySelector('.wing-swap').focus({preventScroll:true});return;
+  }
+  case 'war-relief':{
+   // Fill in a reproducible custom start, never replace a game on this click.
+   for(const [field,value] of Object.entries({our:'FG',their:'DC',rule:'standard',seed:'206109770'}))modal.querySelector('#salt-'+field).value=value;
+   updatePair();modal.querySelector('.salt-error').textContent='';
+   modal.querySelector('.wing-prompt').textContent='Example loaded. Keep the first strike at the Span. Which flank needs your wing on turn 2?';
+   modal.querySelector('#salt-seed').focus();return;
+  }
   case 'war-scenario':{
    const {code,enemy,seed}=crossings[Number(val)];change(code,enemy,seed);return;
   }
@@ -7280,7 +7524,7 @@ function frontAction(action,val){
    if(!/^\d+$/.test(field.value)||!seed||seed>4294967295){modal.querySelector('.salt-error').textContent='Use a whole number from 1 to 4294967295.';field.focus();return;}
    change(modal.querySelector('#salt-our').value,modal.querySelector('#salt-their').value,seed);return;
   }
-  case 'war-restart':change(op.code,op.enemy,rnd(),!!op.counterfire);return;
+  case 'war-restart':change(op.code,op.enemy,rnd(),!!op.counterfire,!!op.relief);return;
   case 'war-intel':intelligence('compare',null);return;
   case 'war-card':{
    if(op.fields[chosen].units.filter(u=>u.hp).length>=2)intelligence('compare',Number(val));
@@ -7295,6 +7539,18 @@ function frontAction(action,val){
    orders.station=rest?null:chosen;orders.sortie=rest?null:val;break;
   }
   case 'war-review':w.review=true;render();focus('war-edit');return;
+  case 'war-wing':{
+   if(!w.review||op.winner!=null||modal.open)return;
+   const origin=app.querySelector('[data-action=war-wing]');
+   show('Air wing · turn '+op.day,flightBoard(op,orders));
+   dialogOrigin=origin;return;
+  }
+  case 'war-flight':{
+   if(!w.review||!modal.open||!modal.querySelector('.air-desk'))return;
+   const next=redirect(op,orders,val);if(!next)return;
+   w.orders=next;w.chosen=next.station??chosen;
+   closeDialog();render();focus('war-edit');return;
+  }
   case 'war-edit':w.review=false;render();focus('war-review');return;
   case 'war-commit':{
    if(!w.review||op.winner!=null)return;
@@ -7347,11 +7603,15 @@ document.addEventListener('click',e=>{
  if(!['sound','faction'].includes(b.dataset.action))beep('click');
  try{if(b.dataset.action==='field-guide'){stop();guide(b.dataset.value,b);return;}dispatch(b.dataset.action,b.dataset.value);}catch(err){toast(err.message);console.error(err);}
 });
-document.addEventListener('input',e=>{if(e.target.id==='seed'){
+document.addEventListener('input',e=>{
+ if(e.target.id==='salt-seed'){modal.querySelector('.wing-prompt').textContent='';return;}
+ if(e.target.id==='seed'){
  e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);v.config.seed=Math.min(Number(e.target.value),4294967295);
  if(Number(e.target.value)>4294967295)e.target.value=v.config.seed;
 }});
-document.addEventListener('change',e=>{if(e.target.matches('.rank-by')){intelligence('rank-by',e.target.value);return;}const optic=e.target.dataset.optic;if(optic){v.pref.optics=readOptics({...v.pref.optics,[optic]:optic==='ray'?e.target.value:e.target.checked});saveMeta();paint();return;}if(e.target.dataset.choose){v.config[e.target.dataset.choose]=e.target.value;render();}});
+document.addEventListener('change',e=>{
+ if(e.target.matches('#salt-our,#salt-their,#salt-rule')){updatePair();return;}
+ if(e.target.matches('.rank-by')){intelligence('rank-by',e.target.value);return;}const optic=e.target.dataset.optic;if(optic){v.pref.optics=readOptics({...v.pref.optics,[optic]:optic==='ray'?e.target.value:e.target.checked});saveMeta();paint();return;}if(e.target.dataset.choose){v.config[e.target.dataset.choose]=e.target.value;render();}});
 document.addEventListener('keydown',e=>{
  if(gallery.open||gallery.contains(e.target))return;
  if(modal.open&&e.key==='Escape')cancelDelegation();
@@ -7392,6 +7652,7 @@ document.addEventListener('fullscreenchange',()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(playing())render();});
 matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',paint);
 starfield(document.getElementById('stars'));render();
+
 return {};
 })();
 </script>
