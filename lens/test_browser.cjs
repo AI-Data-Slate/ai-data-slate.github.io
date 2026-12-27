@@ -592,6 +592,9 @@ async function reliefWing(page, archive) {
   await play("war-scenario", "0");
   await play("confirm");
   const fresh = await snapshot();
+  await play("war-choose", "2");
+  await play("war-plan", "hold");
+  await play("war-choose", "1");
   await play("war-review");
   assert.equal(await page.evaluate('!!document.querySelector("[data-action=war-wing]")'), true, "air wing is reachable");
   await play("war-wing");
@@ -600,9 +603,21 @@ async function reliefWing(page, archive) {
   assert.equal(await page.evaluate('document.querySelector(".guide-folio").dataset.current'), "sl_breacher");
   assert.equal(await page.evaluate('!!document.querySelector("[data-guide=motion]")'), true);
   await click(page, '#guide [data-guide="close"]');
+  // Make a real change, then reverse it. A no-op flight handler must fail
+  // even when the final order matches the suggested sortie.
+  await play("war-flight", "1:screen");
+  const screened = await text(".dispatch51");
+  assert.match(screened, /Raid blocked/i);
+  assert.match(screened, /Hold & fire/i);
+  assert.equal(await snapshot(), fresh, "screen remains a draft");
+  await play("war-wing");
   await play("war-flight", "1:strike");
+  assert.match(await text(".dispatch51"), /Raid: your Breacher\s*−4/i);
   assert.equal(await snapshot(), fresh, "a preview is not a turn");
   await play("war-commit");
+  const sent = JSON.parse(await snapshot()).orders;
+  assert.equal(sent.length, 1);
+  assert.deepEqual([sent[0].station, sent[0].sortie, sent[0].plans[2]], [1, "strike", "hold"]);
   await resume();
   await play("war-film");
   await page.waitFor('Number(document.querySelector("#seek")?.max) > 2', "opening replay");
