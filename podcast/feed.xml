@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>AI Data Slate</title>
+    <link>https://ai-data-slate.github.io/podcast/</link>
+    <atom:link href="https://ai-data-slate.github.io/podcast/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>AI Data Slate: AI news, checked against primary sources.</description>
+    <language>en-us</language>
+    <itunes:author>AI Data Slate</itunes:author>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:category text="Technology"/>
+    <itunes:image href="https://ai-data-slate.github.io/podcast/cover.jpg"/>
+    <image><url>https://ai-data-slate.github.io/podcast/cover.jpg</url><title>AI Data Slate</title><link>https://ai-data-slate.github.io/podcast/</link></image>
+    <item>
+      <title>OpenAI&#x27;s Full BSD Claim: Why 20 Decimals Weren&#x27;t Enough</title>
+      <link>https://ai-data-slate.github.io/podcast/</link>
+      <description>The match to twenty decimals assumed no ghosts. If the full BSD formula and OpenAI&#x27;s bounds hold, they rule out a ghost for curve 389.a1.</description>
+      <guid isPermaLink="false">AI Data Slate:ep20</guid>
+      <pubDate>Fri, 01 Jan 2027 22:49:47 +0000</pubDate>
+      <enclosure url="https://ai-data-slate.github.io/podcast/ep20.mp3" length="11106493" type="audio/mpeg"/>
+      <itunes:episode>20</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+      <itunes:duration>07:07</itunes:duration>
+      <itunes:image href="https://ai-data-slate.github.io/podcast/cover.jpg"/>
+    </item>
+  </channel>
+</rss>

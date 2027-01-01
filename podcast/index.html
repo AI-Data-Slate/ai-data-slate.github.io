@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>OpenAI&#x27;s Full BSD Claim: Why 20 Decimals Weren&#x27;t Enough — AI Data Slate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:16px/1.6 system-ui,sans-serif;max-width:48rem;margin:2rem auto;padding:0 1rem;color:#eee;background:#15120e}a{color:#e8b84b}h2{border-bottom:1px solid #444}li{margin:.35rem 0}</style>
+<link rel="alternate" type="application/rss+xml" title="AI Data Slate podcast" href="https://ai-data-slate.github.io/podcast/feed.xml">
+<link rel="canonical" href="https://ai-data-slate.github.io/podcast/">
+<style>body{overflow-wrap:anywhere}nav{display:flex;justify-content:space-between;gap:1rem}img{float:right;width:min(30%,11rem);height:auto;margin:1.6rem 0 1rem 1rem}h1{line-height:1.2;font-size:clamp(1.5rem,4vw,2.2rem)}audio{width:100%}h2{color:#ffdf9a}</style>
+</head><body><nav><a href="/">AI Data Slate</a><a href="feed.xml">Subscribe via RSS</a></nav>
+<main><img src="cover.jpg" width="1600" height="1600" alt="">
+<h1>OpenAI&#x27;s Full BSD Claim: Why 20 Decimals Weren&#x27;t Enough</h1>
+<p><em>AI Data Slate · Episode 20</em></p>
+<p>The match to twenty decimals assumed no ghosts. If the full BSD formula and OpenAI&#x27;s bounds hold, they rule out a ghost for curve 389.a1.</p>
+<audio controls preload="none" src="ep20.mp3" aria-label="Play episode 20"></audio>
+<a href="ep20.mp3" download>Download MP3</a>
+<h2>Chapters</h2><ol>
+<li id="t0"><a href="#t0">00:00</a> The wager</li>
+<li id="t42"><a href="#t42">00:42</a> A different equation</li>
+<li id="t89"><a href="#t89">01:29</a> Two graphs</li>
+<li id="t155"><a href="#t155">02:35</a> Why two twists?</li>
+<li id="t247"><a href="#t247">04:07</a> Could two classes fit?</li>
+<li id="t356"><a href="#t356">05:56</a> What MIT checked</li>
+</ol>
+<h2>Listening guide</h2>
+<p><strong>What matched?</strong> The graph belongs to the L-function, not the elliptic curve. Only the arithmetic prediction assumed one class. A numerical match is useful evidence, but without a proved formula and certified errors, it cannot settle the bet.</p>
+<p><strong>Which equation?</strong> The first drawing uses y² + y = x³ + x² − 2x. Put x = 0 and y = 0: both sides are zero. That point is on the original elliptic curve, not on a hypothetical ghost. Later we use T = 2y + 1, so the same point is (x, T) = (0, 1), not (0, 0).</p>
+<p><strong>What moves?</strong> Picture the same move on two boards: move a piece from A one square right, then one square up to B. Only the first board has a flag. The flag represents the curve’s zero, the point at infinity. The second board has no preferred zero. That alone does not tell us whether it has a point in fractions. These are moves in an analogy, not a recipe for adding coordinates.</p>
+<p><strong>Why local tests?</strong> At the real numbers and at every prime, a related equation can have solutions that do not give a single solution in fractions. Sha records the classes of these locally solvable equations, not the number of points on the original curve.</p>
+<p><strong>How does a point count enter L?</strong> At the prime 2, a remainder of 0 means even and 1 means odd. Take x and y from the equation above. The four pairs (0, 0), (1, 0), (0, 1) and (1, 1) all work modulo 2. With infinity there are five points. The coefficient at 2 is 2 + 1 − 5 = −2. It feeds one factor. All primes contribute to the function. Its input s is a different number.</p>
+<p><strong>What changes when the graph gets narrower?</strong> Try the model c × (s − 1)². At the same input s = 1.1, choosing c = 1 gives 0.01. Choosing c = 4 gives 0.04. Both graphs touch zero at 1. These are example scales, not two measurements of our L-function.</p>
+<p><strong>Why use heights?</strong> Start at P = (0, 0). Add P to itself, then add P again using the curve’s rule. The x-coordinates are 0, 3 and −11/9. That last number is nearer zero than 3, yet its fraction needs larger numbers. Height measures arithmetic complexity. Two independent moves give a grid in the height metric. The regulator is the squared area of one basic cell, not the area enclosed by the curve.</p>
+<p><strong>What do the two twists do?</strong> The matching powers cancel in a ratio. At higher integers the authors compare logarithms of absolute values. They argue separately that the sign is positive. A growth estimate helps connect the samples to the value at one; the samples alone do not suffice.</p>
+<p><strong>Where is the gap?</strong> Now ignore the odd-square restriction. The claimed formula and lower bounds would put the coefficient above 0.6468 per class. Two would demand more than 1.2936. The paper puts it below 1.290. Even two cannot fit if both estimates hold. That is why the gap matters.</p>
+<p><strong>Which zeros count?</strong> Imagine matched dots above and below 1. Each marks an input where the completed L-function vanishes, on the line the authors claim. Ignore the zero at 1 itself. Each pair gets one weight. Nearer pairs carry more weight. Add the weights, then their squares, then their cubes to get three different sums.</p>
+<p><strong>What does a point mean now?</strong> Take P = (0, 0) on the first copy of the curve and Q = (1, 0) on the second. The pair (P, Q) is one point on their product A. Because A is a product, the L-values multiply at the same input s. The next map shows s, not the pair. Its two coordinates are the real and imaginary parts of one number. For general A the authors claim a result for the normalized function on a half-plane plus a disk about 1, not the whole plane.</p>
+<p><strong>What did the checks establish?</strong> NumberFieldBSD is one of the eleven Lean challenges on Andrew Sutherland’s list. The calculation for 389.a1 has separate Lean code but is not one of the eleven. This neither verifies the manuscripts nor settles the debate over what is new.</p>
+<h2>Sources</h2><ul>
+<li><a href="https://raw.githubusercontent.com/AI-Data-Slate/episodes/42c516a64c9e7ad1126ce9578fab8caf2bb053bf/ep18-openai-bsd/transcript.md" rel="noopener">AI Data Slate companion repo (ep18-openai-bsd/transcript.md, commit 42c516a6)</a></li>
+<li><a href="https://raw.githubusercontent.com/AI-Data-Slate/episodes/42c516a64c9e7ad1126ce9578fab8caf2bb053bf/ep18-openai-bsd/lab/RESULTS.md" rel="noopener">AI Data Slate companion repo (ep18-openai-bsd/lab/RESULTS.md, commit 42c516a6)</a></li>
+<li><a href="https://raw.githubusercontent.com/AI-Data-Slate/episodes/42c516a64c9e7ad1126ce9578fab8caf2bb053bf/shorts/bsd-weak-or-strong/transcript.md" rel="noopener">AI Data Slate companion repo (shorts/bsd-weak-or-strong/transcript.md, commit 42c516a6)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/history.md" rel="noopener">OpenAI openai/math history.md (commit 0364b3e0, December 19, 2026 entry)</a></li>
+<li><a href="https://github.com/openai/math/pull/11" rel="noopener">GitHub openai/math Pull Request #11</a></li>
+<li><a href="https://mrubinst.github.io/openai-bsd-lean-check/" rel="noopener">Michael Rubinstein Lean check page (git clone metadata for openai/math PR #11)</a></li>
+<li><a href="https://www.math.uwaterloo.ca/~mrubinst/openai_bsd/" rel="noopener">Michael Rubinstein UWaterloo summary page</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/The-strong-Birch-and-Swinnerton-Dyer-conjecture-for-elliptic-curves-over-Q-December-25-2026/README.md" rel="noopener">OpenAI Strong BSD over Q README.md (commit 0364b3e0)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/README.md" rel="noopener">OpenAI openai/math README.md (commit 0364b3e0)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/The-strong-Birch-and-Swinnerton-Dyer-conjecture-for-elliptic-curves-over-Q-December-25-2026/build/main.tex" rel="noopener">OpenAI Strong BSD over Q build/main.tex (Theorem 1.1, lines 195–203)</a></li>
+<li><a href="https://www.lmfdb.org/EllipticCurve/Q/389/a/1" rel="noopener">LMFDB Elliptic Curve 389.a1 record</a></li>
+<li><a href="https://raw.githubusercontent.com/AI-Data-Slate/episodes/42c516a64c9e7ad1126ce9578fab8caf2bb053bf/ep18-openai-bsd/lab/formula.json" rel="noopener">AI Data Slate · EP18 lab calculation, curve 389.a1 · 42c516a6</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/The-Birch-and-Swinnerton-Dyer-conjecture-for-abelian-varieties-over-number-fields-December-25-2026/README.md" rel="noopener">OpenAI Abelian Varieties BSD README.md (commit 0364b3e0)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/The-Birch-and-Swinnerton-Dyer-conjecture-for-abelian-varieties-over-number-fields-December-25-2026/build/main.tex" rel="noopener">OpenAI Abelian Varieties BSD build/main.tex (Theorem 1.1, lines 155-158)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/ComparatorChallenges/NumberFieldBSD.lean" rel="noopener">OpenAI lean/ComparatorChallenges/NumberFieldBSD.lean (lines 617-620)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/docs/387.md" rel="noopener">OpenAI lean/docs/387.md (commit 0364b3e0, line 18)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/Artin-twists-and-the-equivariant-Birch-and-Swinnerton-Dyer-conjecture-December-25-2026/README.md" rel="noopener">OpenAI Artin twists README.md (commit 0364b3e0)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/ComparatorChallenges/StrongBSD.lean" rel="noopener">OpenAI lean/ComparatorChallenges/StrongBSD.lean (lines 153-175)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/OAI/NumberTheory/EllipticCurve/BSD/MinimalEquation.lean" rel="noopener">OpenAI lean/OAI/NumberTheory/EllipticCurve/BSD/MinimalEquation.lean (line 72)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/ComparatorChallenges/FCStrongBSD.lean" rel="noopener">OpenAI lean/ComparatorChallenges/FCStrongBSD.lean (lines 223-224)</a></li>
+<li><a href="https://math.mit.edu/~drew/full-bsd/" rel="noopener">Andrew V. Sutherland MIT verification page (family 387)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/OAI/NumberTheory/BirchSwinnertonDyer/BSDSpec/Three89/Three89.lean" rel="noopener">OpenAI lean/.../BSDSpec/Three89/Three89.lean (lines 9, 25, 41)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/lean/OAI/NumberTheory/BirchSwinnertonDyer/Three89Comparator.lean" rel="noopener">OpenAI lean/.../BirchSwinnertonDyer/Three89Comparator.lean (lines 54-56)</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ag.tate_shafarevich" rel="noopener">LMFDB knowl ag.tate_shafarevich (Bjorn Poonen and Andrew Sutherland, reviewed)</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/Finiteness-of-Tate-Shafarevich-groups-of-abelian-varieties-over-number-fields-December-19-2026/build/main.tex" rel="noopener">OpenAI Finiteness of Tate-Shafarevich groups build/main.tex (commit 0364b3e0, lines 168-174)</a></li>
+<li><a href="https://encyclopediaofmath.org/wiki/Principal_homogeneous_space" rel="noopener">Encyclopedia of Mathematics — Principal homogeneous space</a></li>
+<li><a href="https://encyclopediaofmath.org/wiki/Hasse_principle" rel="noopener">Encyclopedia of Mathematics — Hasse principle</a></li>
+<li><a href="https://encyclopediaofmath.org/wiki/Diophantine_geometry" rel="noopener">Encyclopedia of Mathematics — Diophantine geometry</a></li>
+<li><a href="https://mathworld.wolfram.com/TrivialGroup.html" rel="noopener">Wolfram MathWorld — Trivial Group (Eric W. Weisstein and Todd Rowland; accessed 2026-12-27)</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ec.q.regulator" rel="noopener">LMFDB · regulator of an elliptic curve</a></li>
+<li><a href="https://en.wikipedia.org/wiki/Gram_matrix" rel="noopener">Gram matrix · Gram determinant section</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ec.q.torsion_subgroup" rel="noopener">LMFDB · torsion subgroup</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ec.reduction_type" rel="noopener">LMFDB · reduction type</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ec.twists" rel="noopener">John Cremona · LMFDB · Twists of elliptic curves (beta)</a></li>
+<li><a href="https://arxiv.org/html/2311.02718v2" rel="noopener">Borówka and Borówka · A note on dual abelian varieties</a></li>
+<li><a href="https://encyclopediaofmath.org/wiki/Abelian_variety" rel="noopener">Encyclopedia of Mathematics · Abelian variety</a></li>
+<li><a href="https://mathworld.wolfram.com/HolomorphicFunction.html" rel="noopener">Wolfram MathWorld · Holomorphic Function</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/nf" rel="noopener">LMFDB · number field</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ag.abelian_surface" rel="noopener">Angelos Koutsianas, Kiran S. Kedlaya and John Jones · LMFDB · Abelian surface (reviewed)</a></li>
+<li><a href="https://mathworld.wolfram.com/GroupDirectProduct.html" rel="noopener">Eric W. Weisstein with Todd Rowland · Wolfram MathWorld · Group Direct Product (retrieved)</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ec.q.lmfdb_label" rel="noopener">LMFDB · label for an elliptic curve over the rationals</a></li>
+<li><a href="https://www.lmfdb.org/knowledge/show/ec.conductor" rel="noopener">LMFDB · conductor of an elliptic curve</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/Synthetic-arithmetic-cohomology-I-Construction-and-Riemann-Roch-December-25-2026/build/main.tex" rel="noopener">OpenAI · Synthetic arithmetic cohomology I, Definition 1.1 · raw lines 329–345 at 0364b3e0</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/Synthetic-arithmetic-cohomology-I-Construction-and-Riemann-Roch-December-25-2026/README.md" rel="noopener">OpenAI · Synthetic arithmetic cohomology I, overview · raw lines 5–7 at 0364b3e0</a></li>
+<li><a href="https://raw.githubusercontent.com/openai/math/0364b3e06d1c3b91010358658966a9ae79491f15/preprints/Synthetic-arithmetic-cohomology-III-Periods-heights-and-regulators-December-25-2026/README.md" rel="noopener">OpenAI · Synthetic arithmetic cohomology III, overview · raw lines 5–5 at 0364b3e0</a></li>
+<li><a href="https://x.com/mathandcobb/status/2137287779046641682" rel="noopener">Álvaro Lozano-Robledo (@mathandcobb) · name · X oEmbed</a></li>
+<li><a href="https://x.com/mathandcobb/status/2137251888173318652" rel="noopener">Álvaro Lozano-Robledo (@mathandcobb) · novelty · X oEmbed</a></li>
+</ul>
+</main>
+<script>
+const player = document.querySelector('audio');
+for (const a of document.querySelectorAll('a[href^="#t"]')) {
+  a.onclick = event => {
+    event.preventDefault();
+    player.currentTime = Number(a.hash.slice(2));
+    player.play();
+  };
+}
+</script>
+</body></html>
