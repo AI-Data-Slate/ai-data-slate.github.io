@@ -886,7 +886,7 @@ def home_page(entries: list[Entry], stats: tuple[int, int, str], extras: str, ad
     <span class="sk-writ-kicker">The Reliquary Charter · Synthetic Hosts, Real Receipts</span>
     <span class="sk-writ-stamp">SLATE KIT</span>
   </div>
-  <p>Every episode page is built automatically from the public <a href="{REPO_URL}">AI-Data-Slate/episodes</a> repository — no paywalls, no hidden prompts, and no synthetic logs. Subscribe on <a href="{CHANNEL_URL}">YouTube (@AIDataSlate)</a>, clone the lab scripts on <a href="{REPO_URL}">GitHub</a>, or follow the <a href="/feed.xml">Atom feed</a>.</p>
+  <p>Every episode page is built automatically from the public <a href="{REPO_URL}">AI-Data-Slate/episodes</a> repository — no paywalls, no hidden prompts, and no synthetic logs. Subscribe on <a href="{CHANNEL_URL}">YouTube (@AIDataSlate)</a>, clone the lab scripts on <a href="{REPO_URL}">GitHub</a>, listen to the <a href="/podcast/">podcast</a>, or follow the <a href="/feed.xml">Atom feed</a>.</p>
   <div class="sk-writ-seal" aria-hidden="true">
     <img src="/assets/art/seal_blank_512.webp" alt="" width="58" height="58">
     <span>SOURCE<br>CITED</span>
@@ -941,6 +941,10 @@ def main() -> None:
         shutil.rmtree(out)
     assets_out = out / "assets"
     shutil.copytree(STATIC_DIR, assets_out)
+    podcast = STATIC_DIR.parent / "podcast"
+    (out / "podcast").mkdir()
+    for name in ("index.html", "feed.xml", "cover.jpg", "ep20.mp3"):
+        shutil.copyfile(podcast / name, out / "podcast" / name)
     lens.publish(out)
     # Only the standalone release. Keep the game out of the site's navigation scripts.
     game_out = out / "voidhold"
